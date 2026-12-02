@@ -25,7 +25,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   background: linear-gradient(180deg, var(--sky-top) 0%, #e4f6ee 45%, var(--sky-bot) 100%);
   border-radius: 28px; box-shadow: 0 20px 60px rgba(90, 60, 30, 0.25);
   /* 새 크기: 화면 폭과 (가지 개수에 따른) 높이 중 더 작은 쪽. 305px = HUD + 바구니 + 하단 버튼 */
-  --b: min(46px, calc((min(100vw, 430px) / 2 - 14px) / 4.9), calc(((var(--game-h) - 305px) / var(--n) - 20px) / 0.4));
+  --b: min(46px, calc((min(100vw, 430px) / 2 - 18px) / 4.4), calc(((var(--game-h) - 305px) / var(--n) - 20px) / 0.4));
 }
 @media (max-width: 430px) { .game { border-radius: 0; } }
 
@@ -70,8 +70,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .branch.R { padding-right: 8px; flex-direction: row-reverse; align-self: flex-end; }
 .branch .bar { position: absolute; bottom: 0; height: 16px; border-radius: 16px;
   background: linear-gradient(180deg, #d9ae80, var(--bark-1) 50%, var(--bark-2)); box-shadow: 0 5px 0 rgba(90, 60, 30, 0.18); }
-.branch.L .bar { left: -8px; right: -6px; }
-.branch.R .bar { right: -8px; left: -6px; }
+.branch.L .bar { left: -8px; width: calc(20px + var(--b) * 4.4); }
+.branch.R .bar { right: -8px; width: calc(20px + var(--b) * 4.4); }
 /* 가지 끝 잎 */
 .branch .bar::after { content: ""; position: absolute; right: -2px; top: -4px; width: 15px; height: 15px;
   background: var(--leaf-2); border-radius: 0 80% 0 80%; transform: rotate(-20deg); }
@@ -83,7 +83,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 
 .slots { position: relative; z-index: 2; display: flex; flex-direction: inherit; padding-bottom: 8px; pointer-events: none; }
 /* 새들을 옹기종기: 이웃과 몸통이 거의 닿을 만큼 겹쳐 앉힌다. (CSS gap은 음수가 안 되므로 margin 사용) */
-.slot { width: var(--b); height: var(--b); display: grid; place-items: end center; margin: 0 calc(var(--b) * -0.13); }
+.slot { width: var(--b); height: var(--b); display: grid; place-items: end center; margin: 0 calc(var(--b) * -0.14); }
 .branch.target .bar { filter: brightness(1.1); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.75), 0 5px 0 rgba(90, 60, 30, 0.18); }
 .branch.hinted .bar { animation: hint-glow 0.9s ease-in-out infinite; }
 @keyframes hint-glow {

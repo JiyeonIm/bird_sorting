@@ -12,7 +12,7 @@ export function SpriteDefs() {
 export function Bird({ type, className = '', style }) {
   const species = SPECIES[type];
   return (
-    <svg className={`bird ${className}`} style={style} viewBox="0 0 64 64" role="img" aria-label={species.name}>
+    <svg className={`bird ${className}`} style={style} viewBox="4 2 56 58" role="img" aria-label={species.name}>
       <use href={`#b-${species.id}`} />
     </svg>
   );
