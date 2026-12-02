@@ -8,17 +8,30 @@ import { Bird } from './Bird.jsx';
  */
 export function Basket({ birds, capacity, selectedSlot, target, hinted, shake, hiddenSlots, onTap, slotRef }) {
   const cls = ['basket', target && 'target', hinted && 'hinted', shake && 'shake'].filter(Boolean).join(' ');
+
+  // 바구니 어디를 눌러도(몸통, 새, 빈 칸) 반응한다. 누른 가로 위치에서 가장 가까운 칸을 고른다.
+  const handleClick = (e) => {
+    const slots = [...e.currentTarget.querySelectorAll('.bslot')];
+    let best = 0;
+    let bestDist = Infinity;
+    slots.forEach((el, k) => {
+      const r = el.getBoundingClientRect();
+      const dist = Math.abs(e.clientX - (r.left + r.width / 2));
+      if (dist < bestDist) { best = k; bestDist = dist; }
+    });
+    onTap(best);
+  };
+
   return (
-    <div className={cls} role="group" aria-label="임시 보관 바구니">
+    <div className={cls} role="group" aria-label="임시 보관 바구니" onClick={handleClick}>
       <span className="basket-opening" aria-hidden="true" />
       {Array.from({ length: capacity }, (_, k) => {
         const type = birds[k];
         const hidden = hiddenSlots?.has(k);
         return (
-          <button key={k} type="button" className="bslot" ref={(el) => slotRef('basket', k, el)}
-            onClick={() => onTap(k)} aria-label={`바구니 ${k + 1}번 칸`}>
+          <span key={k} className="bslot" ref={(el) => slotRef('basket', k, el)}>
             {type !== undefined && !hidden && <Bird type={type} className={selectedSlot === k ? 'selected' : ''} />}
-          </button>
+          </span>
         );
       })}
       <svg className="basket-body" viewBox="0 0 200 64" aria-hidden="true">
