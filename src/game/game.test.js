@@ -120,11 +120,21 @@ describe('Solver', () => {
 });
 
 describe('스테이지 생성', () => {
-  it('난이도가 점진적으로 증가한다', () => {
+  it('난이도가 점진적으로 증가한다 (종류는 늘고, 빈 가지와 바구니는 줄지 않게 늘어나지 않는다)', () => {
     expect(stageConfig(1).types).toBe(3);
     expect(stageConfig(MAX_STAGE).types).toBe(8);
     for (let s = 2; s <= MAX_STAGE; s++) {
-      expect(stageConfig(s).types).toBeGreaterThanOrEqual(stageConfig(s - 1).types);
+      const prev = stageConfig(s - 1);
+      const cur = stageConfig(s);
+      expect(cur.types).toBeGreaterThanOrEqual(prev.types);
+      expect(cur.empties).toBeLessThanOrEqual(prev.empties);
+      expect(cur.basketCapacity).toBeLessThanOrEqual(prev.basketCapacity);
+    }
+  });
+  it('너무 가혹한 설정은 피한다 (빈 가지 1개 이상, 바구니 2칸 이상)', () => {
+    for (let s = 1; s <= MAX_STAGE; s++) {
+      expect(stageConfig(s).empties).toBeGreaterThanOrEqual(1);
+      expect(stageConfig(s).basketCapacity).toBeGreaterThanOrEqual(2);
     }
   });
   it('같은 스테이지는 항상 같은 배치', () => {
@@ -133,8 +143,10 @@ describe('스테이지 생성', () => {
   it('모든 스테이지가 올바른 구성이며 해결 가능하다', () => {
     for (let stage = 1; stage <= MAX_STAGE; stage++) {
       const state = generateStage(stage);
-      const { types, empties, capacity } = stageConfig(stage);
+      const { types, empties, capacity, basketCapacity } = stageConfig(stage);
       expect(state.branches).toHaveLength(types + empties);
+      expect(state.basketCapacity).toBe(basketCapacity);
+      expect(state.basket).toEqual([]);
       const counts = {};
       for (const b of state.branches) {
         expect(b.length).toBeLessThanOrEqual(capacity);

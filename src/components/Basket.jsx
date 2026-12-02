@@ -23,7 +23,7 @@ export function Basket({ birds, capacity, selectedSlot, target, hinted, shake, h
   };
 
   return (
-    <div className={cls} role="group" aria-label="임시 보관 바구니" onClick={handleClick}>
+    <div className={cls} style={{ '--cap': capacity }} role="group" aria-label="임시 보관 바구니" onClick={handleClick}>
       <span className="basket-opening" aria-hidden="true" />
       {Array.from({ length: capacity }, (_, k) => {
         const type = birds[k];

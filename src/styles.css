@@ -109,15 +109,15 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .bird.flying { animation: none; }
 
 /* ---------- 임시 보관 바구니 ---------- */
-/* 새 크기(--b) 기준으로 비례. 폭 5.1b, 몸통은 새의 아랫부분을 가린다 */
-.basket { position: relative; z-index: 3; cursor: pointer; align-self: center; width: calc(var(--b) * 5.1); height: calc(var(--b) * 1.55);
+/* 새 크기(--b)와 칸 수(--cap) 기준으로 비례. 3칸이면 폭 5.1b, 몸통은 새의 아랫부분을 가린다 */
+.basket { position: relative; z-index: 3; cursor: pointer; align-self: center; width: calc(var(--b) * (var(--cap) * 1.55 + 0.45)); height: calc(var(--b) * 1.55);
   display: flex; justify-content: space-around; margin-top: 2px; }
 .bslot { position: relative; z-index: 1; width: calc(var(--b) * 1.55); height: calc(var(--b) * 1.55); display: grid; place-items: end center; }
 .basket-opening { position: absolute; z-index: 0; left: 1%; right: 1%; bottom: calc(var(--b) * 0.18); height: calc(var(--b) * 0.53);
   border-radius: 50%; background: #9a6a38; }
-.basket-body { position: absolute; z-index: 2; left: 0; width: 100%; height: auto; bottom: calc(var(--b) * -1.04);
+.basket-body { position: absolute; z-index: 2; left: 0; width: 100%; height: auto; bottom: calc(var(--b) * (0.59 - var(--cap) * 0.496 - 0.144));
   filter: drop-shadow(0 5px 0 rgba(120, 85, 55, 0.22)); }
-.basket-label { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--b) * -0.72); transform: translateX(-50%);
+.basket-label { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--b) * (0.91 - var(--cap) * 0.496 - 0.144)); transform: translateX(-50%);
   font-size: 12px; color: rgba(91, 70, 54, 0.8); background: rgba(255, 250, 240, 0.75); padding: 1px 10px; border-radius: 99px; white-space: nowrap; }
 .basket.target .basket-body { filter: brightness(1.08) drop-shadow(0 0 5px #fff) drop-shadow(0 0 5px #fff); }
 .basket.hinted .basket-body { animation: basket-hint 0.9s ease-in-out infinite; }
