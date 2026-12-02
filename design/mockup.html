@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bird Sorting — UI Mockup</title>
+<style>
+  :root {
+    --cream: #fff6e5;
+    --sky-top: #cfeefc;
+    --sky-bot: #fff1d6;
+    --leaf-1: #b9e4b0;
+    --leaf-2: #8fd3a0;
+    --leaf-3: #6fbf8f;
+    --bark-1: #c99a6b;
+    --bark-2: #a87850;
+    --ink: #5b4636;
+    --pill: #fffaf0;
+    --accent: #ff9f80;
+    --shadow: 0 6px 0 rgba(120, 85, 55, .18);
+    font-family: "Jua", "Baloo 2", "Nunito", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: #e9dfcf; color: var(--ink);
+  }
+
+  /* ---------- 게임 화면 (모바일 세로 기준, 데스크톱에선 가운데 정렬) ---------- */
+  .game {
+    position: relative; width: min(100vw, 430px); height: min(100vh, 860px);
+    overflow: hidden; display: flex; flex-direction: column;
+    background: linear-gradient(180deg, var(--sky-top) 0%, #e4f6ee 45%, var(--sky-bot) 100%);
+    border-radius: 28px; box-shadow: 0 20px 60px rgba(90,60,30,.25);
+  }
+  @media (max-width: 430px) { .game { border-radius: 0; height: 100vh; } }
+
+  /* 배경: 구름 / 먼 언덕 / 멀리 있는 나무 */
+  .bg { position: absolute; inset: 0; pointer-events: none; }
+  .cloud { position: absolute; background: #fff; border-radius: 99px; opacity: .85;
+           animation: drift 40s linear infinite; }
+  .cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
+  .cloud.c1 { width: 90px; height: 28px; top: 90px; left: -100px; }
+  .cloud.c1::before { width: 44px; height: 44px; top: -22px; left: 12px; }
+  .cloud.c1::after  { width: 32px; height: 32px; top: -14px; left: 46px; }
+  .cloud.c2 { width: 70px; height: 22px; top: 150px; left: -80px; animation-duration: 55s; animation-delay: -20s; opacity:.7 }
+  .cloud.c2::before { width: 34px; height: 34px; top: -16px; left: 10px; }
+  .cloud.c2::after  { width: 26px; height: 26px; top: -10px; left: 36px; }
+  @keyframes drift { to { transform: translateX(560px); } }
+  .hill { position: absolute; left: -10%; right: -10%; border-radius: 50% 50% 0 0; }
+  .hill.h1 { bottom: 0; height: 30%; background: var(--leaf-1); }
+  .hill.h2 { bottom: 0; height: 20%; background: var(--leaf-2); left: 20%; right: -30%; }
+  .hill.h3 { bottom: 0; height: 12%; background: var(--leaf-3); left: -30%; right: 30%; }
+
+  /* ---------- 상단 HUD ---------- */
+  .hud { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between;
+         padding: calc(env(safe-area-inset-top) + 16px) 16px 0; }
+  .pill { background: var(--pill); border-radius: 99px; padding: 8px 16px; font-size: 17px; box-shadow: var(--shadow);
+          display: flex; align-items: center; gap: 6px; }
+  .pill b { font-size: 20px; }
+  .pill small { opacity: .6; font-size: 13px; }
+  .round-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--pill); box-shadow: var(--shadow);
+               display: grid; place-items: center; color: var(--ink); cursor: pointer; transition: transform .12s; }
+  .round-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(120,85,55,.18); }
+  .round-btn svg { width: 22px; height: 22px; }
+
+  .title { position: relative; z-index: 3; text-align: center; margin: 14px 0 0; font-size: 15px; opacity: .65; }
+
+  /* ---------- 나무 + 가지 ---------- */
+  .tree { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; justify-content: center;
+          gap: 0; padding: 8px 0 18px; --b: min(48px, calc((min(100vw, 430px) - 64px) / 8)); }
+  /* 줄기: 왼쪽에 큰 나무 기둥 */
+  .trunk { position: absolute; z-index: 0; left: 50%; transform: translateX(-50%); top: -10px; bottom: 0; width: 44px;
+           background: linear-gradient(90deg, var(--bark-2), #d8ae80 45%, var(--bark-1) 75%, var(--bark-2));
+           border-radius: 22px 22px 0 0; }
+  .trunk::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
+    background: repeating-linear-gradient(180deg, transparent 0 38px, rgba(90,60,30,.12) 38px 42px); }
+
+  .branch { position: relative; z-index: 1; display: flex; align-items: flex-end; height: calc(var(--b) + 24px);
+            cursor: pointer; margin-top: calc(var(--b) * -0.35); }
+  .branch:first-of-type { margin-top: 0; }
+  /* L: 왼쪽 화면 끝에서 중앙으로, R: 오른쪽 화면 끝에서 중앙으로. 중앙 쪽 새 = 가장 바깥쪽 */
+  .branch.L { padding-left: 10px; }
+  .branch.R { padding-right: 10px; flex-direction: row-reverse; }
+  .branch .bar { position: absolute; bottom: 0; height: 16px; border-radius: 16px;
+                 background: linear-gradient(180deg, #d9ae80, var(--bark-1) 50%, var(--bark-2));
+                 box-shadow: 0 5px 0 rgba(90,60,30,.18); }
+  .branch.L .bar { left: -8px; right: calc(50% - 6px); }
+  .branch.R .bar { right: -8px; left: calc(50% - 6px); }
+  .branch.R .bar::after, .branch.R .bar::before { right: auto; }
+  .branch.R .bar::after { left: -4px; transform: scaleX(-1) rotate(-20deg); }
+  .branch.R .bar::before { left: 14px; transform: scaleX(-1) rotate(15deg); }
+  /* 가지 끝 잎 */
+  .branch .bar::after { content: ""; position: absolute; right: -4px; top: -8px; width: 26px; height: 26px;
+                        background: var(--leaf-2); border-radius: 0 80% 0 80%; transform: rotate(-20deg); }
+  .branch .bar::before { content: ""; position: absolute; right: 14px; top: -12px; width: 20px; height: 20px;
+                         background: var(--leaf-3); border-radius: 0 80% 0 80%; transform: rotate(15deg); }
+  /* 슬롯: 줄기 쪽(왼쪽)이 안쪽, 오른쪽 끝이 '가장 바깥쪽' */
+  .slots { position: relative; z-index: 2; display: flex; flex-direction: inherit; gap: 2px; padding-bottom: 8px; }
+  .slot { width: var(--b); height: var(--b); display: grid; place-items: end center; }
+  .branch.empty-hint .slot { outline: 0; }
+  .branch.target .bar { filter: brightness(1.08); box-shadow: 0 0 0 4px rgba(255,255,255,.7), 0 5px 0 rgba(90,60,30,.18); }
+  .branch.done .bar { background: linear-gradient(180deg, #f6d98a, #e4b957 50%, #c99a3c); }
+
+  /* ---------- 새 ---------- */
+  .bird { width: var(--b); height: var(--b); transform-origin: 50% 100%; transition: transform .25s cubic-bezier(.3,1.6,.5,1);
+          animation: idle 3.2s ease-in-out infinite; }
+  .bird:nth-child(2) { animation-delay: -.8s } .bird:nth-child(3) { animation-delay: -1.6s } .bird:nth-child(4) { animation-delay: -2.4s }
+  @keyframes idle { 0%,100% { transform: scaleY(1) } 50% { transform: scaleY(.96) } }
+  .bird.selected { animation: lift .9s ease-in-out infinite; }
+  @keyframes lift { 0%,100% { transform: translateY(-16px) rotate(-3deg) } 50% { transform: translateY(-20px) rotate(3deg) } }
+  .bird.selected::after { content: ""; }
+  .shadow-dot { position: absolute; }
+
+  /* 하이라이트(힌트) */
+  .hint-ring { position: absolute; inset: -4px; border-radius: 18px; border: 3px dashed var(--accent); animation: pulse 1.2s infinite; pointer-events:none }
+  @keyframes pulse { 50% { opacity: .35; transform: scale(1.03) } }
+
+  /* ---------- 하단 액션 바 ---------- */
+  .dock { position: relative; z-index: 3; display: flex; justify-content: center; gap: 14px;
+          padding: 10px 16px calc(env(safe-area-inset-bottom) + 22px); }
+  .action { min-width: 84px; padding: 10px 14px 8px; border: 0; border-radius: 22px; background: var(--pill);
+            box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; gap: 2px;
+            font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; position: relative; }
+  .action svg { width: 26px; height: 26px; }
+  .action .badge { position: absolute; top: -6px; right: -4px; background: var(--accent); color: #fff; font-size: 12px;
+                   min-width: 22px; height: 22px; border-radius: 99px; display: grid; place-items: center; }
+  .action.primary { background: #ffd36e; }
+
+  /* ---------- 새 도감 (디자인 시트) ---------- */
+  .sheet { position: absolute; z-index: 10; inset: auto 0 0 0; background: rgba(255,250,240,.96); border-radius: 28px 28px 0 0;
+           padding: 16px 18px 22px; box-shadow: 0 -10px 30px rgba(90,60,30,.18); transform: translateY(calc(100% - 0px)); transition: transform .35s ease; }
+  .sheet.open { transform: none; }
+  .sheet h3 { margin: 0 0 10px; font-size: 18px; text-align: center; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .card { background: #fff; border-radius: 18px; padding: 8px 4px 6px; text-align: center; font-size: 13px; box-shadow: 0 3px 0 rgba(120,85,55,.12); }
+  .card svg { width: 64px; height: 64px; display: block; margin: 0 auto 2px; }
+  .card small { display: block; opacity: .6; font-size: 11px; }
+  .tip { position: fixed; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 13px; color: #7a6a5a; }
+</style>
+</head>
+<body>
+
+<!-- ============ 새 SVG 심볼 (64x64, 발끝이 y=60) ============ -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- 공통 눈: 반짝이는 점 눈 -->
+    <g id="eyes">
+      <circle cx="24" cy="30" r="3.4" fill="#3b2a22"/><circle cx="40" cy="30" r="3.4" fill="#3b2a22"/>
+      <circle cx="25.2" cy="28.8" r="1.1" fill="#fff"/><circle cx="41.2" cy="28.8" r="1.1" fill="#fff"/>
+    </g>
+    <g id="feet" stroke="#e8955f" stroke-width="2.6" stroke-linecap="round" fill="none">
+      <path d="M26 54v6M38 54v6"/>
+    </g>
+
+    <!-- 1. 참새 (갈색, 동글, 볼 점) -->
+    <symbol id="b-sparrow" viewBox="0 0 64 64">
+      <use href="#feet"/>
+      <ellipse cx="32" cy="36" rx="22" ry="20" fill="#c98f5a"/>
+      <ellipse cx="32" cy="42" rx="14" ry="12" fill="#f6e3c4"/>
+      <path d="M12 38c-6-2-8 4-6 8 4-1 7-3 8-5z" fill="#a8703f"/>
+      <ellipse cx="32" cy="20" rx="14" ry="6" fill="#a8703f" opacity=".0"/>
+      <path d="M14 30c2-14 34-14 36 0-6-6-30-6-36 0z" fill="#a8703f"/>
+      <use href="#eyes"/>
+      <circle cx="19" cy="37" r="4" fill="#ff9f9f" opacity=".7"/><circle cx="45" cy="37" r="4" fill="#ff9f9f" opacity=".7"/>
+      <path d="M29 34l3 3 3-3z" fill="#f2a43a"/>
+    </symbol>
+
+    <!-- 2. 올빼미 (라벤더, 귀깃, 큰 눈) -->
+    <symbol id="b-owl" viewBox="0 0 64 64">
+      <use href="#feet"/>
+      <path d="M12 18l6 8M52 18l-6 8" stroke="#8a78c8" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="32" cy="35" rx="21" ry="21" fill="#a893e0"/>
+      <ellipse cx="32" cy="44" rx="13" ry="11" fill="#e6dcf8"/>
+      <path d="M26 41l2 2 2-2M34 41l2 2 2-2M30 47l2 2 2-2" stroke="#a893e0" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <circle cx="23" cy="29" r="9" fill="#fff"/><circle cx="41" cy="29" r="9" fill="#fff"/>
+      <circle cx="24" cy="30" r="5" fill="#3b2a22"/><circle cx="40" cy="30" r="5" fill="#3b2a22"/>
+      <circle cx="25.8" cy="28" r="1.7" fill="#fff"/><circle cx="41.8" cy="28" r="1.7" fill="#fff"/>
+      <path d="M29 35l3 4 3-4z" fill="#f2b84a"/>
+    </symbol>
+
+    <!-- 3. 파랑새 (하늘색, 머리 깃) -->
+    <symbol id="b-blue" viewBox="0 0 64 64">
+      <use href="#feet"/>
+      <path d="M28 14c-2-8 6-10 8-6M34 13c2-7 10-6 8 0" stroke="#4aa3e6" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="32" cy="36" rx="22" ry="20" fill="#6cc0f5"/>
+      <ellipse cx="32" cy="43" rx="13" ry="11" fill="#e8f6ff"/>
+      <path d="M10 36c-8 0-10 8-6 12 6 0 10-6 10-10z" fill="#4aa3e6"/>
+      <path d="M54 36c8 0 10 8 6 12-6 0-10-6-10-10z" fill="#4aa3e6" opacity="0"/>
+      <use href="#eyes"/>
+      <path d="M29 34l3 4 3-4z" fill="#ffb347"/>
+      <circle cx="18" cy="38" r="3.5" fill="#ffb3c7" opacity=".7"/><circle cx="46" cy="38" r="3.5" fill="#ffb3c7" opacity=".7"/>
+    </symbol>
+
+    <!-- 4. 오리 (노랑, 납작한 주황 부리) -->
+    <symbol id="b-duck" viewBox="0 0 64 64">
+      <use href="#feet"/>
+      <path d="M32 6c-3 2-3 6 0 7" stroke="#ffc83d" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="32" cy="36" rx="22" ry="20" fill="#ffd95c"/>
+      <ellipse cx="14" cy="42" rx="7" ry="9" fill="#ffc83d"/>
+      <use href="#eyes"/>
+      <ellipse cx="32" cy="39" rx="12" ry="5.5" fill="#ff9f43"/>
+      <path d="M22 39h20" stroke="#e2802a" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="17" cy="37" r="3.5" fill="#ff9f9f" opacity=".6"/><circle cx="47" cy="37" r="3.5" fill="#ff9f9f" opacity=".6"/>
+    </symbol>
+
+    <!-- 5. 앵무 (산호색, 굽은 부리, 머리 깃 3개) -->
+    <symbol id="b-parrot" viewBox="0 0 64 64">
+      <use href="#feet"/>
+      <path d="M24 16c-4-8 0-12 4-10M32 14c0-8 6-10 8-6M40 16c4-6 10-4 8 2" stroke="#ff6f61" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+      <ellipse cx="32" cy="36" rx="22" ry="20" fill="#ff8f7d"/>
+      <ellipse cx="32" cy="45" rx="13" ry="9" fill="#ffd1c4"/>
+      <path d="M12 38c-6 2-6 10-2 12 4-2 7-6 8-9z" fill="#4cc9a8"/>
+      <ellipse cx="32" cy="29" rx="16" ry="11" fill="#fff" opacity=".0"/>
+      <circle cx="24" cy="30" r="6" fill="#fff"/><circle cx="40" cy="30" r="6" fill="#fff"/>
+      <circle cx="24.6" cy="30.4" r="3.4" fill="#3b2a22"/><circle cx="40.6" cy="30.4" r="3.4" fill="#3b2a22"/>
+      <circle cx="25.6" cy="29.2" r="1.1" fill="#fff"/><circle cx="41.6" cy="29.2" r="1.1" fill="#fff"/>
+      <path d="M27 35c0-4 10-4 10 0 0 5-3 8-5 8-1 0-2-1-2-2 0-1-3-2-3-6z" fill="#ffe08a" stroke="#e0a93a" stroke-width="1"/>
+    </symbol>
+
+    <!-- 6. 공작 (민트, 부채꼴 꼬리) -->
+    <symbol id="b-peacock" viewBox="0 0 64 64">
+      <use href="#feet"/>
+      <g transform="translate(32 40)">
+        <path d="M-28 -6c-4-16 8-26 12-24M-14 -14c-4-18 8-24 12-22M0 -16c0-16 10-20 12-16M0 -16" fill="none"/>
+      </g>
+      <g>
+        <ellipse cx="14" cy="34" rx="7" ry="13" fill="#5bc8b0" transform="rotate(-25 14 34)"/>
+        <ellipse cx="50" cy="34" rx="7" ry="13" fill="#5bc8b0" transform="rotate(25 50 34)"/>
+        <circle cx="10" cy="26" r="3.2" fill="#ffe08a"/><circle cx="54" cy="26" r="3.2" fill="#ffe08a"/>
+        <circle cx="10" cy="26" r="1.4" fill="#4a90d9"/><circle cx="54" cy="26" r="1.4" fill="#4a90d9"/>
+      </g>
+      <circle cx="26" cy="8" r="3" fill="#ffe08a"/><circle cx="32" cy="5" r="3" fill="#ffe08a"/><circle cx="38" cy="8" r="3" fill="#ffe08a"/>
+      <path d="M26 11l3 5M32 8v7M38 11l-3 5" stroke="#5bc8b0" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="32" cy="37" rx="19" ry="19" fill="#8fe3cf"/>
+      <ellipse cx="32" cy="44" rx="11" ry="10" fill="#e3fbf4"/>
+      <use href="#eyes"/>
+      <path d="M29 34l3 4 3-4z" fill="#f2a43a"/>
+    </symbol>
+
+    <!-- UI 아이콘 -->
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7H4v5M4 12a8 8 0 1 1 3 6.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-hint" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="game" id="game">
+  <div class="bg">
+    <div class="cloud c1"></div><div class="cloud c2"></div>
+    <div class="hill h1"></div><div class="hill h2"></div><div class="hill h3"></div>
+  </div>
+
+  <!-- HUD -->
+  <div class="hud">
+    <button class="round-btn" aria-label="메뉴"><svg><use href="#i-menu"/></svg></button>
+    <div class="pill">🌿 <b>Stage 7</b></div>
+    <div class="pill"><small>이동</small><b id="moves">12</b></div>
+  </div>
+  <p class="title">같은 새끼리 한 가지에 모아주세요</p>
+
+  <!-- 나무 + 가지 -->
+  <div class="tree" id="tree">
+  </div>
+
+  <!-- 하단 액션 -->
+  <div class="dock">
+    <button class="action" id="undo"><svg><use href="#i-undo"/></svg>되돌리기</button>
+    <button class="action primary" id="hint"><svg><use href="#i-hint"/></svg>힌트<span class="badge">3</span></button>
+    <button class="action" id="restart"><svg><use href="#i-restart"/></svg>다시하기</button>
+  </div>
+
+  <!-- 새 도감 (디자인 시트) -->
+  <div class="sheet" id="sheet">
+    <h3>🐦 새 친구들 — 색 + 모양으로 구분해요</h3>
+    <div class="grid" id="dex"></div>
+  </div>
+</div>
+
+<div class="tip">가지를 클릭하면 새가 떠올라요 · 맨 아래 'B' 키 = 새 도감</div>
+
+<script>
+  const SPECIES = [
+    { id: 'sparrow', name: '참새',   trait: '동글 + 볼 점' },
+    { id: 'owl',     name: '올빼미', trait: '귀깃 + 큰 눈' },
+    { id: 'blue',    name: '파랑새', trait: '머리 깃 + 긴 꼬리' },
+    { id: 'duck',    name: '오리',   trait: '납작한 부리' },
+    { id: 'parrot',  name: '앵무',   trait: '굽은 부리 + 깃 3개' },
+    { id: 'peacock', name: '공작',   trait: '부채꼴 날개 깃' },
+  ];
+  // 안쪽(줄기쪽) → 바깥쪽 순서. 마지막 원소가 '가장 바깥쪽'
+  const LEVEL = [
+    ['sparrow','owl','blue','duck'],
+    ['parrot','peacock','sparrow','owl'],
+    ['blue','duck','parrot','peacock'],
+    ['sparrow','owl','blue','duck'],
+    ['parrot','parrot','peacock','peacock'],
+    [],
+    [],
+  ];
+  const tree = document.getElementById('tree');
+  let selected = null;
+
+  const birdHTML = (id, cls='') => `<svg class="bird ${cls}" viewBox="0 0 64 64"><use href="#b-${id}"/></svg>`;
+
+  function render() {
+    tree.querySelectorAll('.branch').forEach(n => n.remove());
+    LEVEL.forEach((birds, i) => {
+      const el = document.createElement('div');
+      el.className = 'branch ' + (i % 2 === 0 ? 'L' : 'R') + (selected !== null && selected !== i ? ' target' : '');
+      el.innerHTML = `<div class="bar"></div><div class="slots">` +
+        Array.from({length: 4}, (_, k) => {
+          const b = birds[k];
+          const isTop = k === birds.length - 1;
+          return `<div class="slot">${b ? birdHTML(b, selected === i && isTop ? 'selected' : '') : ''}</div>`;
+        }).join('') + `</div>`;
+      el.onclick = () => { selected = selected === i ? null : i; render(); };
+      tree.appendChild(el);
+    });
+  }
+  render();
+
+  // 도감
+  document.getElementById('dex').innerHTML = SPECIES.map(s =>
+    `<div class="card"><svg viewBox="0 0 64 64"><use href="#b-${s.id}"/></svg>${s.name}<small>${s.trait}</small></div>`).join('');
+  document.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'b') document.getElementById('sheet').classList.toggle('open'); });
+  document.getElementById('sheet').onclick = e => e.currentTarget.classList.remove('open');
+</script>
+</body>
+</html>

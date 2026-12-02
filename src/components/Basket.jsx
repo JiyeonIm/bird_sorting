@@ -1,0 +1,38 @@
+import { Bird } from './Bird.jsx';
+
+/**
+ * 임시 보관 바구니. 종류 상관없이 capacity마리까지 담을 수 있고,
+ * 담긴 새는 한 마리씩 골라서 꺼낼 수 있다.
+ * 겹침 순서: 입구(뒤) → 새 → 엮은 몸통(앞)이라 새가 바구니 안에 앉은 것처럼 보인다.
+ * onTap(k): k번째 칸을 눌렀을 때 (빈 칸 포함)
+ */
+export function Basket({ birds, capacity, selectedSlot, target, hinted, shake, hiddenSlots, onTap, slotRef }) {
+  const cls = ['basket', target && 'target', hinted && 'hinted', shake && 'shake'].filter(Boolean).join(' ');
+  return (
+    <div className={cls} role="group" aria-label="임시 보관 바구니">
+      <span className="basket-opening" aria-hidden="true" />
+      {Array.from({ length: capacity }, (_, k) => {
+        const type = birds[k];
+        const hidden = hiddenSlots?.has(k);
+        return (
+          <button key={k} type="button" className="bslot" ref={(el) => slotRef('basket', k, el)}
+            onClick={() => onTap(k)} aria-label={`바구니 ${k + 1}번 칸`}>
+            {type !== undefined && !hidden && <Bird type={type} className={selectedSlot === k ? 'selected' : ''} />}
+          </button>
+        );
+      })}
+      <svg className="basket-body" viewBox="0 0 200 64" aria-hidden="true">
+        <defs>
+          <pattern id="weave" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="14" height="14" fill="#ebc88f" />
+            <rect width="7" height="14" fill="#dcae6f" />
+          </pattern>
+        </defs>
+        <path d="M8 10H192L176 52Q173 62 162 62H38Q27 62 24 52Z" fill="url(#weave)" stroke="#b07a42" strokeWidth="3" strokeLinejoin="round" />
+        <rect x="2" y="2" width="196" height="16" rx="8" fill="#cf9a5a" stroke="#a8733c" strokeWidth="3" />
+        <path d="M14 8H186" stroke="#e8c28a" strokeWidth="3" strokeLinecap="round" />
+      </svg>
+      <span className="basket-label" aria-hidden="true">임시 보관</span>
+    </div>
+  );
+}
