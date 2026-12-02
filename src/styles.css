@@ -66,8 +66,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 /* 떠오른 새가 차지하는 위쪽 공간도 이 가지의 클릭 영역 */
 .branch::before { content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
 /* L: 왼쪽 화면 끝에서 중앙으로, R: 오른쪽 화면 끝에서 중앙으로. 중앙 쪽 새 = 가장 바깥쪽 */
-.branch.L { padding-left: 4px; align-self: flex-start; }
-.branch.R { padding-right: 4px; flex-direction: row-reverse; align-self: flex-end; }
+.branch.L { padding-left: 8px; align-self: flex-start; }
+.branch.R { padding-right: 8px; flex-direction: row-reverse; align-self: flex-end; }
 .branch .bar { position: absolute; bottom: 0; height: 16px; border-radius: 16px;
   background: linear-gradient(180deg, #d9ae80, var(--bark-1) 50%, var(--bark-2)); box-shadow: 0 5px 0 rgba(90, 60, 30, 0.18); }
 .branch.L .bar { left: -8px; right: -6px; }
@@ -81,8 +81,9 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .branch.R .bar::after { left: -2px; transform: scaleX(-1) rotate(-20deg); }
 .branch.R .bar::before { left: 9px; transform: scaleX(-1) rotate(15deg); }
 
-.slots { position: relative; z-index: 2; display: flex; flex-direction: inherit; gap: calc(var(--b) * -0.22); padding-bottom: 8px; pointer-events: none; }
-.slot { width: var(--b); height: var(--b); display: grid; place-items: end center; }
+.slots { position: relative; z-index: 2; display: flex; flex-direction: inherit; padding-bottom: 8px; pointer-events: none; }
+/* 새들을 옹기종기: 이웃과 몸통이 거의 닿을 만큼 겹쳐 앉힌다. (CSS gap은 음수가 안 되므로 margin 사용) */
+.slot { width: var(--b); height: var(--b); display: grid; place-items: end center; margin: 0 calc(var(--b) * -0.13); }
 .branch.target .bar { filter: brightness(1.1); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.75), 0 5px 0 rgba(90, 60, 30, 0.18); }
 .branch.hinted .bar { animation: hint-glow 0.9s ease-in-out infinite; }
 @keyframes hint-glow {
