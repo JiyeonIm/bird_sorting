@@ -1,12 +1,13 @@
-import { Bird } from './Bird.jsx';
+import { Bird, Lock } from './Bird.jsx';
 
 /**
  * 임시 보관 바구니. 종류 상관없이 capacity마리까지 담을 수 있고,
  * 담긴 새는 한 마리씩 골라서 꺼낼 수 있다.
  * 겹침 순서: 입구(뒤) → 새 → 엮은 몸통(앞)이라 새가 바구니 안에 앉은 것처럼 보인다.
+ * lockedSlots: 지금 잠겨 있는 칸 수 (뒤쪽 칸부터 잠긴다), lockLeft: 열리려면 더 모아야 하는 새 종류 수
  * onTap(k): k번째 칸을 눌렀을 때 (빈 칸 포함)
  */
-export function Basket({ birds, capacity, selectedSlot, target, hinted, shake, hiddenSlots, onTap, slotRef }) {
+export function Basket({ birds, capacity, lockedSlots = 0, lockLeft = 0, selectedSlot, target, hinted, shake, hiddenSlots, onTap, slotRef }) {
   const cls = ['basket', target && 'target', hinted && 'hinted', shake && 'shake'].filter(Boolean).join(' ');
 
   // 바구니 어디를 눌러도(몸통, 새, 빈 칸) 반응한다. 누른 가로 위치에서 가장 가까운 칸을 고른다.
@@ -28,9 +29,11 @@ export function Basket({ birds, capacity, selectedSlot, target, hinted, shake, h
       {Array.from({ length: capacity }, (_, k) => {
         const type = birds[k];
         const hidden = hiddenSlots?.has(k);
+        const sealed = k >= capacity - lockedSlots;
         return (
-          <span key={k} className="bslot" ref={(el) => slotRef('basket', k, el)}>
+          <span key={k} className={`bslot${sealed ? ' sealed' : ''}`} ref={(el) => slotRef('basket', k, el)}>
             {type !== undefined && !hidden && <Bird type={type} className={selectedSlot === k ? 'selected' : ''} />}
+            {sealed && <Lock count={lockLeft} className="on-basket" />}
           </span>
         );
       })}

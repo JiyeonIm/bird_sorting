@@ -1,10 +1,14 @@
 // 탐색 기반 Solver. 최단 해법이 아니라 "실제로 풀 수 있는 해법"을 빠르게 찾는다.
 import { BASKET, applyMove, isCleared, isUniform, listMoves } from './rules.js';
 
-// 가지 순서만 다른 상태를 같은 상태로 취급한다.
+// 가지 순서만 다른 상태를 같은 상태로 취급한다. (가려진 새 수와 잠금 조건도 상태의 일부)
+// Solver는 가려진 새의 정체를 알고 푼다: 풀 수 있음이 보장되고, 힌트도 실제 해법을 따른다.
 export function stateKey(state) {
-  const branches = state.branches.map((b) => b.join(',')).sort().join('|');
-  return `${branches}#${[...state.basket].sort().join(',')}`;
+  const branches = state.branches
+    .map((b, i) => `${b.join(',')}/${state.veil?.[i] ?? 0}/${state.lockAt?.[i] ?? 0}`)
+    .sort()
+    .join('|');
+  return `${branches}#${[...state.basket].sort().join(',')}#${state.done ?? 0}`;
 }
 
 // 휴리스틱: 종류가 섞인 정도 (작을수록 정리된 상태)

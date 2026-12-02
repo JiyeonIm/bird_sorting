@@ -25,7 +25,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   background: linear-gradient(180deg, var(--sky-top) 0%, #e4f6ee 45%, var(--sky-bot) 100%);
   border-radius: 28px; box-shadow: 0 20px 60px rgba(90, 60, 30, 0.25);
   /* 새 크기: 화면 폭과 (가지 개수에 따른) 높이 중 더 작은 쪽. 305px = HUD + 바구니 + 하단 버튼 */
-  --b: min(46px, calc((min(100vw, 430px) / 2 - 18px) / 4.4), calc(((var(--game-h) - 305px) / var(--n) - 20px) / 0.4));
+  --b: min(54px, calc((min(100vw, 430px) / 2 - 18px) / 4.1), calc(((var(--game-h) - 305px) / var(--n) - 20px) / 0.4));
 }
 @media (max-width: 430px) { .game { border-radius: 0; } }
 
@@ -46,7 +46,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .hill.h3 { bottom: 0; height: 12%; background: var(--leaf-3); left: -30%; right: 30%; }
 
 /* ---------- 상단 HUD ---------- */
-.hud { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between;
+.hud { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 12px;
   padding: calc(env(safe-area-inset-top) + 16px) 16px 0; }
 .pill { background: var(--pill); border-radius: 99px; padding: 8px 16px; font-size: 17px; box-shadow: var(--shadow);
   display: flex; align-items: center; gap: 6px; min-width: 76px; justify-content: center; }
@@ -70,8 +70,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .branch.R { padding-right: 8px; flex-direction: row-reverse; align-self: flex-end; }
 .branch .bar { position: absolute; bottom: 0; height: 16px; border-radius: 16px;
   background: linear-gradient(180deg, #d9ae80, var(--bark-1) 50%, var(--bark-2)); box-shadow: 0 5px 0 rgba(90, 60, 30, 0.18); }
-.branch.L .bar { left: -8px; width: calc(20px + var(--b) * 4.4); }
-.branch.R .bar { right: -8px; width: calc(20px + var(--b) * 4.4); }
+.branch.L .bar { left: -8px; width: calc(24px + var(--b) * 4); }
+.branch.R .bar { right: -8px; width: calc(24px + var(--b) * 4); }
 /* 가지 끝 잎 */
 .branch .bar::after { content: ""; position: absolute; right: -2px; top: -4px; width: 15px; height: 15px;
   background: var(--leaf-2); border-radius: 0 80% 0 80%; transform: rotate(-20deg); }
@@ -83,7 +83,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 
 .slots { position: relative; z-index: 2; display: flex; flex-direction: inherit; padding-bottom: 8px; pointer-events: none; }
 /* 새들을 옹기종기: 이웃과 몸통이 거의 닿을 만큼 겹쳐 앉힌다. (CSS gap은 음수가 안 되므로 margin 사용) */
-.slot { width: var(--b); height: var(--b); display: grid; place-items: end center; margin: 0 calc(var(--b) * -0.14); }
+.slot { width: var(--b); height: var(--b); display: grid; place-items: end center; margin: 0 calc(var(--b) * -0.17); }
 .branch.target .bar { filter: brightness(1.1); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.75), 0 5px 0 rgba(90, 60, 30, 0.18); }
 .branch.hinted .bar { animation: hint-glow 0.9s ease-in-out infinite; }
 @keyframes hint-glow {
@@ -170,3 +170,28 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 @media (prefers-reduced-motion: reduce) {
   .cloud, .bird, .parade .bird { animation: none; }
 }
+
+/* ---------- 가려진 새 · 잠금 ---------- */
+.hidden-bird { filter: drop-shadow(0 3px 0 rgba(90, 70, 50, 0.18)); }
+.bird.reveal { animation: pop 0.45s ease-out, idle 3.2s ease-in-out 0.45s infinite; }
+.bird.selected.reveal { animation: lift 0.9s ease-in-out infinite; }
+@keyframes pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+.lock { position: relative; display: inline-grid; place-items: center; width: calc(var(--b) * 0.9); height: calc(var(--b) * 0.9);
+  filter: drop-shadow(0 3px 0 rgba(90, 60, 30, 0.25)); pointer-events: none; }
+.lock svg { width: 100%; height: 100%; }
+.lock b { position: absolute; right: -6px; bottom: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px;
+  background: var(--accent); color: #fff; font-size: 13px; line-height: 20px; text-align: center; box-shadow: 0 2px 0 rgba(120, 60, 40, 0.3); }
+.lock.on-branch { position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -30%); }
+.branch.locked .slots { opacity: 0.55; filter: grayscale(0.45); }
+.branch.locked .bar { filter: saturate(0.35) brightness(0.92); }
+
+.bslot.sealed { z-index: 3; }
+.bslot.sealed::before { content: ""; position: absolute; inset: 0; border-radius: 14px; background: rgba(110, 85, 60, 0.5); }
+.lock.on-basket { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+
+.rule-note { position: absolute; z-index: 20; left: 16px; right: 16px; top: 96px; padding: 12px 16px; border-radius: 18px;
+  background: var(--pill); box-shadow: var(--shadow); font-size: 15px; text-align: center; line-height: 1.4;
+  animation: toast-in 0.35s ease-out; cursor: pointer; }
+.rule-note b { color: var(--accent); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
