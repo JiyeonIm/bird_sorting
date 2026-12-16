@@ -151,7 +151,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 /* ---------- 처음 화면 / 레벨 / 도감 ---------- */
 .title { align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
-.title h1 { margin: 0; font-size: 52px; line-height: 1.1; }
+.logo { position: relative; width: min(100%, 320px); margin: -24px 0 0; }
+.logo svg { position: relative; display: block; width: 100%; overflow: visible; }
+.logo > img { position: absolute; left: 4%; bottom: -2px; width: 92%; height: 18px; }
+.logo text { font-family: ui-rounded, "Baloo 2", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; font-weight: 900; letter-spacing: 3px;
+  stroke-linejoin: round; paint-order: stroke; }
+.logo .back { fill: #6b4a2f; stroke: #6b4a2f; stroke-width: 20px; }
+.logo .front { stroke: #fffaf0; stroke-width: 11px; }
 .title p { margin: 0 0 18px; font-size: 16px; }
 .title .big, .title .plain { width: 220px; }
 .title .plain { background: var(--pill); }

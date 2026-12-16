@@ -1,6 +1,6 @@
 {
-  "name": "새 정렬",
-  "short_name": "새 정렬",
+  "name": "Bird Sorting",
+  "short_name": "Bird Sorting",
   "description": "같은 새끼리 한 가지에 모으는 광고 없는 퍼즐",
   "lang": "ko",
   "start_url": "./",

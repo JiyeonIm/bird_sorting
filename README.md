@@ -1,4 +1,4 @@
-# 새 정렬 (Bird Sorting)
+# Bird Sorting
 
 같은 새끼리 한 가지에 모으는 광고 없는 퍼즐. 폰 브라우저용 웹 게임 (React + Vite, 서버 없음).
 기획은 [docs/PRD.md](docs/PRD.md), 그림 교체 방법은 [src/assets/README.md](src/assets/README.md).
