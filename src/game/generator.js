@@ -1,4 +1,4 @@
-import { CAPACITY, createState, isDone, shuffle } from './rules.js';
+import { CAPACITY, applyMove, createState, isDone, shuffle } from './rules.js';
 import { winRate } from './difficulty.js';
 import { mulberry32 } from './random.js';
 import { solve } from './solver.js';
@@ -10,6 +10,7 @@ const MAX_VEIL = 4; // 한 가지에서 알이 될 수 있는 최대 수 (바깥
 const MAX_GAP = 3; // 한 가지에서 비워 둘 수 있는 최대 칸
 const CANDIDATES = 12; // 풀 수 있는 배치를 이만큼 모아 가장 어려운 것을 쓴다
 const ATTEMPTS = 400;
+const GOAL_WINDOW = 5; // 모을 순서를 이만큼씩 묶어 섞는다
 const GEN_NODES = 6000; // 후보 하나를 검증할 때의 탐색 한도
 
 // from~to 레벨 사이에서 a → b로 고르게 변하는 값
@@ -48,7 +49,25 @@ function randomState({ types, sets, gaps, veilRatio }, rng) {
   return createState(branches, { veil });
 }
 
-/** 레벨을 새로 만든다 (느려서 scripts/build-stages.mjs만 쓴다). 풀 수 있는 후보 중 가장 어려운 것을 고른다. */
+/**
+ * 둥지에 나올 순서: 해법에서 완성되는 순서를 조금씩 섞는다.
+ * 완성할 때마다 거의 바로 떠나되, 몇 묶음은 먼저 모여 차례를 기다리게 된다.
+ */
+export function goalOrder(state, path, rng) {
+  const done = [];
+  let cur = state;
+  for (const m of path) {
+    const r = applyMove(cur, ...m);
+    if (r.cleared !== null) done.push(r.type);
+    cur = r.state;
+  }
+  const order = [];
+  while (done.length) order.push(...shuffle(done.splice(0, GOAL_WINDOW), rng));
+  return order;
+}
+
+/** 레벨을 새로 만든다 (느려서 scripts/build-stages.mjs만 쓴다). 풀 수 있는 후보 중 가장 어려운 것을 고른다.
+ *  반환: { branches, veil, goals } */
 export function buildStage(stage) {
   const config = stageConfig(stage);
   const found = [];
@@ -56,14 +75,20 @@ export function buildStage(stage) {
     const state = randomState(config, mulberry32(stage * 1000 + attempt));
     if (state.branches.some(isDone)) continue;
     const path = solve(state, { maxNodes: GEN_NODES });
-    if (path) found.push({ state, win: winRate(state), length: path.length });
+    if (path) found.push({ state, path, win: winRate(state) });
   }
   if (found.length === 0) throw new Error(`레벨 ${stage} 생성 실패`);
-  return found.sort((a, b) => a.win - b.win || b.length - a.length)[0].state;
+  const { state, path } = found.sort((a, b) => a.win - b.win || b.path.length - a.path.length)[0];
+  return { branches: state.branches, veil: state.veil, goals: goalOrder(state, path, mulberry32(stage)) };
 }
+
+const preset = (stage) => PRESET[Math.min(Math.max(stage, 1), MAX_STAGE)];
 
 /** 미리 만들어 검증한 레벨. 마지막 레벨을 넘으면 마지막 레벨을 준다. */
 export function generateStage(stage) {
-  const { branches, veil } = PRESET[Math.min(Math.max(stage, 1), MAX_STAGE)];
+  const { branches, veil } = preset(stage);
   return createState(branches, { veil });
 }
+
+/** 그 레벨에서 모을 새의 순서 (묶음마다 하나) */
+export const stageGoals = (stage) => [...preset(stage).goals];

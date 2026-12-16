@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { winRate } from './difficulty.js';
-import { MAX_STAGE, generateStage, stageConfig } from './generator.js';
+import { move, newGame } from './game.js';
+import { MAX_STAGE, generateStage, stageConfig, stageGoals } from './generator.js';
 import { CAPACITY, applyMove, isCleared, isDone, isHiddenAt } from './rules.js';
 import { hint, solve } from './solver.js';
 
@@ -46,7 +47,11 @@ describe('레벨', () => {
     expect(hiddenCount(s)).toBe(Math.round(sets * CAPACITY * veilRatio));
     const path = solve(s);
     expect(path).not.toBeNull();
-    expect(isCleared(path.reduce((cur, m) => applyMove(cur, ...m).state, s))).toBe(true);
+    const end = path.reduce((g, m) => move(g, ...m).game, newGame(s, stageGoals(n)));
+    expect(end.cleared).toBe(true);
+    // 모을 새 순서가 판의 묶음과 맞아서, 깨면 모든 묶음이 둥지로 떠난다
+    expect(end.goals.slots).toEqual([null, null]);
+    expect(end.goals.gone).toHaveLength(sets);
   });
   it('어려운 레벨을 푸는 내내 힌트가 나온다 (게임의 탐색 한도 안에서)', () => {
     for (const n of [31, 40, 45, 50]) {

@@ -6,8 +6,8 @@ import { MAX_STAGE, buildStage, stageConfig } from '../src/game/generator.js';
 const preset = {};
 for (let n = 1; n <= MAX_STAGE; n++) {
   const t = Date.now();
-  const { branches, veil } = buildStage(n);
-  preset[n] = { branches, veil };
+  const { branches, veil, goals } = buildStage(n);
+  preset[n] = { branches, veil, goals };
   const { types, sets } = stageConfig(n);
   console.log(`레벨 ${n}: 새 ${types}종 ${sets}묶음, 알 ${veil.reduce((a, b) => a + b)}개, ${Date.now() - t}ms`);
 }

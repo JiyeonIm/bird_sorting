@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, move, undo } from './game.js';
-import { generateStage } from './generator.js';
+import { generateStage, stageGoals } from './generator.js';
 import { solve } from './solver.js';
 import { DEFAULT_SAVE, loadBoard, loadProgress, recordClear, saveBoard, saveProgress } from './storage.js';
 import { badgeOf, collect, nextGoal } from './codex.js';
@@ -53,7 +53,7 @@ describe('도감', () => {
 });
 
 describe('하던 판 저장', () => {
-  const start = newGame(generateStage(11));
+  const start = newGame(generateStage(11), stageGoals(11));
   const board = { stage: 11, game: move(start, ...solve(start.state)[0]).game, collected: [{ type: 1, isNew: true, badge: null }], hintsLeft: 2, undosUsed: 1 };
   it('그대로 이어서 할 수 있고 되돌리기도 된다', () => {
     const st = memory();
@@ -75,5 +75,7 @@ describe('하던 판 저장', () => {
     JSON.stringify({ ...board, game: { ...board.game, state: { ...board.game.state, branches: [[99]], veil: [0] } } }),
     JSON.stringify({ ...board, game: { ...board.game, state: { ...board.game.state, veil: [] } } }),
     JSON.stringify({ ...board, game: { ...board.game, history: [{}] } }),
+    JSON.stringify({ ...board, game: { ...board.game, goals: { slots: [99, 0], queue: [], gone: [] } } }),
+    JSON.stringify({ ...board, game: { ...board.game, goals: undefined } }),
   ])('손상된 판은 버린다 (%#)', (raw) => expect(loadBoard(memory(raw))).toBeNull());
 });

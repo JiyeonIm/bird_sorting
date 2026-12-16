@@ -202,7 +202,7 @@ describe('되돌리기와 다시 시작', () => {
   });
   it('불가능한 이동은 기록을 늘리지 않는다', () => {
     const g0 = newGame(S([0], [1]));
-    expect(move(g0, 0, 1)).toEqual({ game: g0, result: null });
+    expect(move(g0, 0, 1)).toEqual({ game: g0, result: null, trips: [] });
   });
 });
 

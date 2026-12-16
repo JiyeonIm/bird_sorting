@@ -29,9 +29,9 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 @media (max-width: 430px) { .game { border-radius: 0; } }
 .screen {
   position: absolute; inset: 0; display: flex; flex-direction: column;
-  /* 새 크기(--b): 가지 줄 수(--rows)가 늘면 작아지고, 26px보다 작아지는 대신 가지 영역이 스크롤된다.
-     200px = 상단 + 하단 버튼, 18px = 한 줄에서 새를 뺀 높이, 1.6 = 바구니 높이 */
-  --b: clamp(26px, min(calc((var(--w) / 2 - 12px) / 4.3), calc((var(--game-h) - 200px - var(--rows, 1) * 18px) / (var(--rows, 1) + 1.6))), 48px);
+  /* 새 크기(--b): 가지 줄 수(--rows)가 늘면 작아지고, 25px보다 작아지는 대신 가지 영역이 스크롤된다.
+     248px = 상단 + 둥지 + 하단 버튼, 18px = 한 줄에서 새를 뺀 높이, 1.6 = 바구니 높이 */
+  --b: clamp(25px, min(calc((var(--w) / 2 - 12px) / 4.3), calc((var(--game-h) - 248px - var(--rows, 1) * 18px) / (var(--rows, 1) + 1.6))), 48px);
 }
 button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
@@ -60,8 +60,20 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .icon { width: 24px; height: 24px; }
 button:disabled { opacity: 0.45; cursor: default; }
 
+/* ---------- 모을 새 둥지 ---------- */
+.nests { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; font-size: 14px; }
+.nests small { min-width: 58px; font-size: 14px; }
+.nests small:first-child { text-align: right; }
+.nest { position: relative; width: 54px; height: 54px; }
+.nest > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nslot { position: absolute; left: 9px; bottom: 14px; width: 36px; height: 36px; }
+.goal { display: block; width: 100%; height: 100%; animation: pop 0.35s ease-out; }
+@keyframes pop { from { transform: scale(0.3); } 70% { transform: scale(1.15); } }
+
 /* ---------- 가지 ---------- */
 .tree { flex: 1; min-height: 0; overflow: hidden auto; display: grid; grid-template-columns: 1fr 1fr; align-content: space-evenly; padding-top: 16px; }
+.branch.L { grid-column: 1; }
+.branch.R { grid-column: 2; }
 .branch { position: relative; height: calc(var(--b) + 18px); display: flex; align-items: flex-end; min-width: 0; }
 .branch.L { padding-left: calc(var(--b) * 0.17 + 2px); }
 .branch.R { padding-right: calc(var(--b) * 0.17 + 2px); flex-direction: row-reverse; }
@@ -112,7 +124,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .badge { position: absolute; top: -6px; right: 2px; background: #b4472a; color: #fff; font-size: 12px; min-width: 22px; height: 22px;
   border-radius: 99px; display: grid; place-items: center; }
 
-.toast { position: absolute; z-index: 15; left: 50%; top: calc(env(safe-area-inset-top) + 68px); transform: translateX(-50%);
+.toast { position: absolute; z-index: 15; left: 50%; top: calc(env(safe-area-inset-top) + 122px); transform: translateX(-50%);
   width: max-content; max-width: calc(100% - 32px); background: rgba(91, 70, 54, 0.94); color: #fff; padding: 10px 18px; border-radius: 18px;
   font-size: 15px; text-align: center; pointer-events: none; word-break: keep-all; }
 

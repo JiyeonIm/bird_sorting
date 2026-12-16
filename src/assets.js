@@ -23,5 +23,5 @@ const art = resolveArt(FILES);
 /** type: 새 종류 번호(0부터), state: BIRD_STATES 중 하나 */
 export const birdArt = (type, state = 'idle') => art(`bird_${String(type + 1).padStart(2, '0')}`, state);
 
-/** egg_idle, egg_crack, egg_broken, branch_idle, basket_back, basket_front */
+/** egg_idle, egg_crack, egg_broken, branch_idle, basket_back, basket_front, nest_back, nest_front */
 export const uiArt = (name, state) => art(name, state);

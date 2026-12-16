@@ -30,5 +30,6 @@ PNG가 있으면 임시 그림(SVG) 대신 PNG가 쓰이고, 임시 그림은 �
 | `egg_idle.png`, `egg_crack.png`, `egg_broken.png` | 512×512 | 알: 기본, 금 감, 깨짐 (세 장 모두 필요) |
 | `branch_idle.png` | 1200×120 | 왼쪽에서 오른쪽으로 뻗은 가지 (오른쪽 가지는 자동으로 뒤집힘) |
 | `basket_back.png`, `basket_front.png` | 256×256 | 바구니 뒷면과 앞면. 새가 두 장 사이에 앉음 |
+| `nest_back.png`, `nest_front.png` | 256×256 | 맨 위 "모을 새" 둥지의 뒷면과 앞면. 새가 두 장 사이에 앉음 |
 
 앱 아이콘은 `public/icon-192.png`, `public/icon-512.png`입니다.

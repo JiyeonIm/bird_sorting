@@ -1,20 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BADGE_NAMES, badgeOf, collect } from '../game/codex.js';
 import { apply, canUndo, move, newGame, restart, undo } from '../game/game.js';
-import { MAX_STAGE, generateStage, stageConfig } from '../game/generator.js';
+import { MAX_STAGE, generateStage, stageConfig, stageGoals } from '../game/generator.js';
 import { BASKET, CAPACITY, addBranch, canMove, isDone } from '../game/rules.js';
 import { hint as findHint, isDeadEnd, shuffleSolvable } from '../game/solver.js';
 import { loadBoard, recordClear, saveBoard } from '../game/storage.js';
 import { Basket } from './Basket.jsx';
 import { Bird, preloadArt } from './Bird.jsx';
 import { Branch } from './Branch.jsx';
-import { AWAY_MS, Flyers, MOVE_MS } from './Flyers.jsx';
+import { Flyers, HOME_MS, MOVE_MS } from './Flyers.jsx';
 import { Icon } from './Icon.jsx';
+import { Nest } from './Nest.jsx';
 import { SPECIES } from './species.js';
 
 const HINTS = 3;
 const UNDO_LIMIT = 5; // 설정에서 제한을 켰을 때
 const STEP_MS = 70; // 여러 마리가 차례로 출발하는 간격
+const REST_MS = 350; // 완성된 새들이 노래하고 떠나기까지
+const TRIP_MS = HOME_MS + 5 * STEP_MS; // 6마리가 모두 둥지에 닿을 때까지
 const LIFT_PX = 14; // 선택된 새가 떠 있는 높이 (CSS lift와 맞춤)
 
 const rectOf = (el) => {
@@ -26,7 +29,8 @@ const keyOf = (place) => (place === BASKET ? 'basket' : place);
 // saved: 이어서 할 판 (storage.js의 loadBoard 참고), 새 판이면 null
 // 선택 상태: null | { from: 가지 인덱스 | BASKET, slot: 바구니 번호 }
 export function GameScreen({ stage, saved, progress, updateProgress, onNext, onHome, onLevels, onCodex, onSettings }) {
-  const [game, setGame] = useState(() => saved?.game ?? newGame(generateStage(stage)));
+  const [game, setGame] = useState(() => saved?.game ?? newGame(generateStage(stage), stageGoals(stage)));
+  const [goals, setGoals] = useState(game.goals); // 화면에 보이는 둥지와 사라진 가지. 떠나는 연출 동안 game.goals보다 늦게 따라간다
   const [selected, setSelected] = useState(null);
   const [busy, setBusy] = useState(false); // 새가 날아가는 중
   const [flyers, setFlyers] = useState([]);
@@ -45,6 +49,7 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
   const timers = useRef(new Set());
   const toastTimer = useRef(0);
   const treeEl = useRef(null);
+  const tops = useRef({}); // 가지들의 직전 높이
 
   const later = (fn, ms) => {
     const id = setTimeout(() => { timers.current.delete(id); fn(); }, ms);
@@ -58,7 +63,7 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
 
   useEffect(() => {
     preloadArt(stageConfig(stage).types);
-    if (stage === 1) flash('알은 옆 새가 떠나면 깨어나요. 6마리가 모인 가지는 그대로 남아요.', 4500);
+    if (stage === 1) flash('알은 옆 새가 떠나면 깨어나요. 맨 위 둥지의 새를 모으면 가지가 사라져요.', 5000);
     const pending = timers.current;
     return () => {
       pending.forEach(clearTimeout);
@@ -81,6 +86,20 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
     return () => clearTimeout(id);
   }, [game]);
 
+  // 가지가 사라지거나 돌아오면 남은 가지들이 새 자리로 미끄러진다
+  useLayoutEffect(() => {
+    const before = tops.current;
+    tops.current = {};
+    for (const el of treeEl.current.querySelectorAll('.branch')) {
+      const top = el.offsetTop;
+      const old = before[el.dataset.branch];
+      tops.current[el.dataset.branch] = top;
+      if (old !== undefined && old !== top) {
+        el.animate([{ transform: `translateY(${old - top}px)` }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+      }
+    }
+  }, [goals.gone, game.state.branches.length]);
+
   const slotRef = useCallback((place, slot, el) => {
     slotEls.current[`${place}-${slot}`] = el;
   }, []);
@@ -98,7 +117,9 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
   };
 
   // 판을 한꺼번에 바꿀 때: 선택을 풀고, 아직 날아가던 새와 깨지던 알을 치운다
-  const settle = () => {
+  const reset = (next) => {
+    setGame(next);
+    setGoals(next.goals);
     deselect();
     setFlyers([]);
     setRevealed(null);
@@ -114,9 +135,28 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
     updateProgress((p) => collect(p, id));
   };
 
+  // 완성된 묶음이 차례로 둥지로 떠난다: 가지가 사라지고, 새들이 닿으면 둥지에 다음 목표가 나온다
+  const sendHome = ([trip, ...rest], done) => {
+    if (!trip) return done();
+    const { branch, slot, type, next } = trip;
+    const to = slotRect('nest', slot);
+    const size = slotRect(branch, 0).width;
+    const at = { x: to.x + (to.width - size) / 2, y: to.y + (to.height - size) / 2 };
+    const gone = addFlyers(Array.from({ length: CAPACITY }, (_, k) => (
+      { type, kind: 'home', from: slotRect(branch, CAPACITY - 1 - k), to: at, delay: k * STEP_MS })));
+    setGoals((g) => ({ ...g, gone: [...g.gone, branch] }));
+    later(() => {
+      gone();
+      setGoals((g) => ({ ...g, slots: g.slots.map((t, k) => (k === slot ? next : t)), queue: g.queue.slice(1) }));
+      // 다음 목표가 나타난 뒤에 이어서 떠난다
+      later(() => sendHome(rest, done), rest.length ? 200 : 0);
+    }, TRIP_MS);
+    return undefined;
+  };
+
   const doMove = (from, to, slot = 0) => {
     const { branches } = game.state;
-    const { game: nextGame, result } = move(game, from, to, slot);
+    const { game: nextGame, result, trips } = move(game, from, to, slot);
     if (!result) return;
 
     // 기록은 바로 남긴다. 날아가는 동안 화면을 나가도 잃지 않는다
@@ -135,26 +175,19 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
     setBusy(true);
     setHiddenSlots({ [keyOf(from)]: new Set(order.map(srcSlot)) });
 
-    // 2) 도착하면 상태를 반영한다. 마지막 6마리가 모였으면 잠든 새들이 모두 깨어나 날아간다
+    // 2) 도착하면 상태를 반영한다. 둥지의 목표를 모았으면 떠나는 동안 잠깐 기다린다
     later(() => {
       land();
       setGame(nextGame);
       setHiddenSlots({});
-      setBusy(false);
       if (result.revealed !== null) {
         setRevealed({ branch: from, slot: result.revealed });
         later(() => setRevealed(null), 700);
       }
-      if (nextGame.cleared) {
-        const done = nextGame.state.branches.flatMap((b, i) => (isDone(b) ? [i] : []));
-        const gone = addFlyers(done.flatMap((i, n) => Array.from({ length: CAPACITY }, (_, k) => {
-          const rect = slotRect(i, k);
-          return { type: nextGame.state.branches[i][k], kind: 'away', from: rect, to: rect, delay: n * 90 + k * 40, dir: k % 2 ? 1 : -1 };
-        })));
-        setHiddenSlots(Object.fromEntries(done.map((i) => [i, new Set(Array(CAPACITY).keys())])));
-        const awayMs = AWAY_MS + done.length * 90 + CAPACITY * 40;
-        later(() => { gone(); setShowClear(true); }, awayMs);
-      }
+      later(() => sendHome(trips, () => {
+        setBusy(false);
+        if (nextGame.cleared) setShowClear(true);
+      }), trips.length ? REST_MS : 0);
     }, MOVE_MS + (result.moved - 1) * STEP_MS);
   };
 
@@ -189,25 +222,21 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
 
   const undosLeft = Math.max(UNDO_LIMIT - undosUsed, 0);
   const onUndo = () => {
-    setGame(undo(game));
     if (progress.undoLimit) setUndosUsed(undosUsed + 1);
-    settle();
+    reset(undo(game));
   };
   const onShuffle = () => {
     const next = shuffleSolvable(state);
     if (!next) return flash('지금은 섞을 수 있는 새가 없어요');
-    setGame(apply(game, next));
-    settle();
+    reset(apply(game, next));
   };
   const onAddBranch = () => {
-    setGame(apply(game, addBranch(state)));
-    settle();
+    reset(apply(game, addBranch(state)));
     // 화면 밖에 놓였으면 보이는 곳까지 내린다
     later(() => treeEl.current.scrollTo({ top: treeEl.current.scrollHeight, behavior: 'smooth' }), 50);
   };
   const onRestart = () => {
-    setGame(restart(game));
-    settle();
+    reset(restart(game));
   };
   const onHint = () => {
     if (hintsLeft <= 0) return flash('이번 레벨의 힌트를 다 썼어요');
@@ -222,8 +251,16 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
   const hinted = (to, slot) => hintMove !== null && hintMove[1] === to && (to !== BASKET || hintMove[2] === slot);
   const canDrop = (to, slot) => selected !== null && !locked && canMove(state, selected.from, to, slot);
 
+  // 짝수 번째는 왼쪽, 홀수 번째는 오른쪽 열. 사라진 가지를 빼고 열마다 위로 당긴다
+  const rows = [0, 0];
+  const shown = [];
+  state.branches.forEach((birds, i) => { if (!goals.gone.includes(i)) shown.push({ birds, i, row: ++rows[i % 2] }); });
+  // 새 크기는 처음 판에 맞춘다. 가지가 사라져도 커지지 않아 손에 익은 자리가 유지된다
+  const sizeRows = Math.max(...rows, Math.ceil(game.initial.branches.length / 2));
+  const waiting = goals.queue.length;
+
   return (
-    <div className="screen" style={{ '--rows': Math.ceil(state.branches.length / 2) }}>
+    <div className="screen" style={{ '--rows': sizeRows }}>
       <header className="hud">
         <button className="round" onClick={onHome} aria-label="처음 화면"><Icon name="home" /></button>
         <h1 className="pill">레벨 {stage}</h1>
@@ -233,11 +270,18 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
         <button className="round" onClick={onSettings} aria-label="설정"><Icon name="gear" /></button>
       </header>
 
+      <div className="nests">
+        <small>모을 새</small>
+        {goals.slots.map((type, k) => <Nest key={k} index={k} type={type} slotRef={slotRef} />)}
+        <small>{waiting > 0 && `다음 ${waiting}`}</small>
+      </div>
+
       <main className="tree" ref={treeEl} onClick={(e) => { if (e.target === e.currentTarget) deselect(); }}>
-        {state.branches.map((birds, i) => (
+        {shown.map(({ birds, i, row }) => (
           <Branch
             key={i}
             index={i}
+            row={row}
             birds={birds}
             veil={state.veil[i]}
             selected={selected?.from === i}
@@ -290,7 +334,7 @@ function ClearCard({ stage, moves, collected, onNext, onLevels }) {
     <div className="overlay center" role="dialog" aria-label="레벨 클리어">
       <div className="card">
         <h2>레벨 {stage} 클리어!</h2>
-        <p>{last ? '마지막 레벨까지 모두 깼어요.' : `${moves}번 만에 모두 날아갔어요.`}</p>
+        <p>{last ? '마지막 레벨까지 모두 깼어요.' : `${moves}번 만에 모두 둥지로 돌아갔어요.`}</p>
         <ul className="gathered">
           {collected.map((c) => (
             <li key={c.type} className={c.isNew ? 'new' : ''}><Bird type={c.type} art="done" /><b>{note(c)}</b></li>

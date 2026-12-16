@@ -190,4 +190,9 @@ const WEAVE = '<defs><pattern id="weave" width="9" height="9" patternUnits="user
 save('ui/basket_back', svg('<ellipse cx="32" cy="40" rx="29" ry="8" fill="#9a6a38"/>', '0 0 64 64'));
 save('ui/basket_front', svg(`${WEAVE}<path d="M3 40Q32 54 61 40L55 58Q54 62 49 62H15Q10 62 9 58z" fill="url(#weave)" stroke="#b07a42" stroke-width="1.600" stroke-linejoin="round"/>
 <path d="M3 40Q32 54 61 40" stroke="#b07a42" stroke-width="5.500" fill="none" stroke-linecap="round"/><path d="M3 40Q32 54 61 40" stroke="#e0b377" stroke-width="3" fill="none" stroke-linecap="round"/>`, '0 0 64 64'));
+const TWIGS = [[4, 42, 60, 38], [5, 47, 59, 50], [8, 53, 56, 46], [9, 43, 54, 55], [14, 57, 51, 54]]
+  .map(([a, b, c, d], i) => `<path d="M${a} ${b}L${c} ${d}" stroke="${i % 2 ? '#7d5a35' : '#c79a62'}" stroke-width="2.500" stroke-linecap="round"/>`).join('');
+save('ui/nest_back', svg('<ellipse cx="32" cy="41" rx="28" ry="8" fill="#6b4a2a"/>', '0 0 64 64'));
+save('ui/nest_front', svg(`<path d="M3 40Q32 52 61 40Q60 60 32 61Q4 60 3 40z" fill="#a37845"/>${TWIGS}
+<path d="M50 42q8-9 11-3q-4 6-11 3z" fill="#7cc08a"/>`, '0 0 64 64'));
 console.log('임시 그림을 만들었다.');

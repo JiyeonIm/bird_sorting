@@ -1,6 +1,7 @@
 // LocalStorage 저장. 접근 불가/손상 데이터는 기본값으로 안전하게 처리한다.
 import { SPECIES } from '../components/species.js';
 import { MAX_STAGE } from './generator.js';
+import { NESTS } from './goals.js';
 import { BASKETS, CAPACITY } from './rules.js';
 
 const KEY = 'birdSorting:v1';
@@ -45,6 +46,9 @@ const isState = ({ branches, basket, veil }) =>
   && veil.length === branches.length && veil.every(isSize)
   && basket.length === BASKETS && basket.every((b) => b === null || isType(b));
 
+const isGoals = ({ slots, queue, gone }) =>
+  slots.length === NESTS && slots.every((t) => t === null || isType(t)) && queue.every(isType) && gone.every(isSize);
+
 /** 하던 판을 불러온다. 없거나 손상됐으면 null */
 export function loadBoard(storage) {
   try {
@@ -52,6 +56,7 @@ export function loadBoard(storage) {
     const { stage, game, collected, hintsLeft, undosUsed } = board;
     const ok = isCount(stage) && stage <= MAX_STAGE
       && [game.initial, game.state, ...game.history.map((h) => h.state)].every(isState)
+      && [game.firstGoals, game.goals, ...game.history.map((h) => h.goals)].every(isGoals)
       && [game.moves, hintsLeft, undosUsed, ...game.history.map((h) => h.moves)].every(isSize)
       && collected.every((c) => isType(c.type));
     return ok ? board : null;
