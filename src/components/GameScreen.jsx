@@ -49,6 +49,8 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
   const timers = useRef(new Set());
   const toastTimer = useRef(0);
   const treeEl = useRef(null);
+  // 둥지로 떠날 새들의 줄. waiting: 차례를 기다리는 묶음, flying: 한 묶음이 날아가는 중, moving: 사람이 옮기는 새가 나는 중
+  const homing = useRef({ waiting: [], flying: false, moving: false, cleared: false, run: 0 });
   const tops = useRef({}); // 가지들의 직전 높이
 
   const later = (fn, ms) => {
@@ -116,13 +118,14 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
     return () => setFlyers((cur) => cur.filter((f) => !added.includes(f)));
   };
 
-  // 판을 한꺼번에 바꿀 때: 선택을 풀고, 아직 날아가던 새와 깨지던 알을 치운다
+  // 판을 예전 상태로 바꿀 때: 떠나던 새와 깨지던 알을 치우고 화면을 바로 맞춘다
   const reset = (next) => {
+    homing.current = { waiting: [], flying: false, moving: false, cleared: false, run: homing.current.run + 1 };
     setGame(next);
     setGoals(next.goals);
-    deselect();
     setFlyers([]);
     setRevealed(null);
+    deselect();
   };
 
   // 도감 기록. 되돌리기로 같은 종류를 다시 완성해도 한 판에 한 번만 센다
@@ -135,23 +138,33 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
     updateProgress((p) => collect(p, id));
   };
 
-  // 완성된 묶음이 차례로 둥지로 떠난다: 가지가 사라지고, 새들이 닿으면 둥지에 다음 목표가 나온다
-  const sendHome = ([trip, ...rest], done) => {
-    if (!trip) return done();
+  // 줄에서 한 묶음을 둥지로 보낸다: 가지가 사라지고, 새들이 닿으면 둥지에 다음 목표가 나온 뒤 다음 묶음이 떠난다.
+  // 그동안에도 다른 새를 옮길 수 있다. 가지가 당겨지면 내려앉을 자리가 바뀌므로, 옮기는 새가 앉은 뒤에 떠난다.
+  const sendHome = () => {
+    const line = homing.current;
+    if (line.flying || line.moving) return;
+    const trip = line.waiting.shift();
+    if (!trip) {
+      if (line.cleared) setShowClear(true);
+      return;
+    }
+    line.flying = true;
+    const ifSame = (fn) => () => { if (homing.current.run === line.run) fn(); }; // 되돌리기로 치운 뒤에는 무시한다
     const { branch, slot, type, next } = trip;
     const to = slotRect('nest', slot);
     const size = slotRect(branch, 0).width;
     const at = { x: to.x + (to.width - size) / 2, y: to.y + (to.height - size) / 2 };
-    const gone = addFlyers(Array.from({ length: CAPACITY }, (_, k) => (
+    const land = addFlyers(Array.from({ length: CAPACITY }, (_, k) => (
       { type, kind: 'home', from: slotRect(branch, CAPACITY - 1 - k), to: at, delay: k * STEP_MS })));
     setGoals((g) => ({ ...g, gone: [...g.gone, branch] }));
-    later(() => {
-      gone();
+    later(ifSame(() => {
+      land();
       setGoals((g) => ({ ...g, slots: g.slots.map((t, k) => (k === slot ? next : t)), queue: g.queue.slice(1) }));
-      // 다음 목표가 나타난 뒤에 이어서 떠난다
-      later(() => sendHome(rest, done), rest.length ? 200 : 0);
-    }, TRIP_MS);
-    return undefined;
+      later(ifSame(() => {
+        line.flying = false;
+        sendHome();
+      }), line.waiting.length ? 200 : 0);
+    }), TRIP_MS);
   };
 
   const doMove = (from, to, slot = 0) => {
@@ -162,6 +175,10 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
     // 기록은 바로 남긴다. 날아가는 동안 화면을 나가도 잃지 않는다
     if (result.cleared !== null) collectBird(result.type);
     if (nextGame.cleared) updateProgress((p) => recordClear(p, stage));
+
+    // 미끄러지던 가지가 있으면 제자리에 세우고 위치를 잰다
+    for (const el of treeEl.current.children) el.getAnimations().forEach((a) => a.finish());
+    homing.current.moving = true;
 
     // 1) 출발/도착 위치를 현재 화면에서 읽어 새를 날린다
     const srcSlot = (k) => (from === BASKET ? slot : branches[from].length - 1 - k);
@@ -175,7 +192,7 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
     setBusy(true);
     setHiddenSlots({ [keyOf(from)]: new Set(order.map(srcSlot)) });
 
-    // 2) 도착하면 상태를 반영한다. 둥지의 목표를 모았으면 떠나는 동안 잠깐 기다린다
+    // 2) 도착하면 상태를 반영하고, 둥지의 목표를 모았으면 떠날 줄에 세운다
     later(() => {
       land();
       setGame(nextGame);
@@ -184,10 +201,11 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
         setRevealed({ branch: from, slot: result.revealed });
         later(() => setRevealed(null), 700);
       }
-      later(() => sendHome(trips, () => {
-        setBusy(false);
-        if (nextGame.cleared) setShowClear(true);
-      }), trips.length ? REST_MS : 0);
+      setBusy(false);
+      homing.current.moving = false;
+      homing.current.cleared = nextGame.cleared;
+      homing.current.waiting.push(...trips);
+      later(sendHome, trips.length ? REST_MS : 0);
     }, MOVE_MS + (result.moved - 1) * STEP_MS);
   };
 
@@ -228,10 +246,13 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
   const onShuffle = () => {
     const next = shuffleSolvable(state);
     if (!next) return flash('지금은 섞을 수 있는 새가 없어요');
-    reset(apply(game, next));
+    setGame(apply(game, next));
+    setRevealed(null);
+    deselect();
   };
   const onAddBranch = () => {
-    reset(apply(game, addBranch(state)));
+    setGame(apply(game, addBranch(state)));
+    deselect();
     // 화면 밖에 놓였으면 보이는 곳까지 내린다
     later(() => treeEl.current.scrollTo({ top: treeEl.current.scrollHeight, behavior: 'smooth' }), 50);
   };
