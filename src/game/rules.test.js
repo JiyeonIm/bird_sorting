@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BASKET, addBranch, applyMove, canMove, createState, isCleared, isHiddenAt, isUniform, listMoves, shuffleBirds, topGroup,
+  BASKET, addBranch, applyMove, canMove, createState, isCleared, isDone, isHiddenAt, isUniform, listMoves, shuffleBirds, topGroup,
 } from './rules.js';
 import { hint, isDeadEnd, solve, stateKey, usefulMoves } from './solver.js';
 import { apply, canUndo, move, newGame, restart, undo } from './game.js';
-import { mulberry32 } from './generator.js';
+import { mulberry32 } from './random.js';
 
 const S = (...branches) => createState(branches);
 const follow = (state, path) => path.reduce((cur, m) => applyMove(cur, ...m).state, state);
@@ -44,10 +44,19 @@ describe('가지 사이 이동', () => {
     expect(r.moved).toBe(1);
     expect(r.state.branches).toEqual([[0, 1, 1], [2, 1, 1, 1, 1, 1]]);
   });
-  it('6마리가 모이면 날아가고 가지가 빈다', () => {
-    const r = applyMove(S([1, 0], [0, 0, 0, 0, 0]), 0, 1);
+  it('6마리가 모이면 잠들어 그 가지를 계속 차지하고, 더는 건드릴 수 없다', () => {
+    const r = applyMove(S([1, 0], [0, 0, 0, 0, 0], []), 0, 1);
     expect(r.cleared).toBe(1);
-    expect(r.state.branches).toEqual([[1], []]);
+    expect(r.state.branches).toEqual([[1], [0, 0, 0, 0, 0, 0], []]);
+    expect(isDone(r.state.branches[1])).toBe(true);
+    expect(canMove(r.state, 1, 2)).toBe(false);
+    expect(canMove(r.state, 1, BASKET)).toBe(false);
+    expect(isCleared(r.state)).toBe(false);
+  });
+  it('알이 섞인 채로 6마리가 모이면 알도 모두 깨어난다', () => {
+    const r = applyMove(createState([[0, 0, 0, 0, 0], [0]], { veil: [3, 0] }), 1, 0);
+    expect(r.cleared).toBe(0);
+    expect(r.state.veil).toEqual([0, 0]);
   });
   it('입력 state를 바꾸지 않는다', () => {
     const s = createState([[0, 1, 1], []], { veil: [1, 0], basket: [2, null] });
@@ -92,7 +101,7 @@ describe('바구니 2개, 하나에 1마리', () => {
     expect(canMove(s, BASKET, 1, 0)).toBe(false);
     expect(canMove(s, BASKET, 2, 1)).toBe(false);
   });
-  it('바구니에서 꺼내 6마리가 되면 날아가고 클리어된다', () => {
+  it('바구니에서 꺼내 마지막 6마리가 모이면 클리어된다', () => {
     const r = applyMove(createState([[0, 0, 0, 0, 0]], { basket: [null, 0] }), BASKET, 0, 1);
     expect(r.cleared).toBe(0);
     expect(isCleared(r.state)).toBe(true);
@@ -153,7 +162,11 @@ describe('섞기', () => {
       expect(s.branches).not.toEqual(state.branches);
     }
   });
-  it('날아가지 못하고 멈춘 6마리 가지를 만들지 않는다', () => {
+  it('잠든 가지는 섞이지 않는다', () => {
+    const s = S([0, 0, 0, 0, 0, 0], [1, 2, 1], [2, 1, 2]);
+    for (let seed = 1; seed <= 30; seed++) expect(shuffleBirds(s, mulberry32(seed)).branches[0]).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+  it('섞기만으로 6마리가 모이지는 않는다', () => {
     const near = S([0, 0, 0, 0, 0, 1], [0], [1, 1, 1, 1, 1]);
     for (let seed = 1; seed <= 100; seed++) {
       const s = shuffleBirds(near, mulberry32(seed));

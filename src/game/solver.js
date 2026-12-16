@@ -1,5 +1,5 @@
 // 탐색 기반 Solver. 최단 해법이 아니라 "실제로 풀 수 있는 해법"을 빠르게 찾는다.
-import { BASKET, applyMove, isCleared, isUniform, listMoves, shuffleBirds } from './rules.js';
+import { BASKET, applyMove, isCleared, isDone, isUniform, listMoves, shuffleBirds } from './rules.js';
 
 // 가지나 바구니의 순서만 다른 상태는 같은 상태로 취급한다. (알의 수도 상태의 일부)
 // Solver는 알 속 새의 정체를 알고 푼다: 풀 수 있음이 보장되고, 힌트도 실제 해법을 따른다.
@@ -12,7 +12,7 @@ export function stateKey(state) {
 function heuristic(state) {
   let h = 0;
   for (const b of state.branches) {
-    if (b.length === 0) continue;
+    if (b.length === 0 || isDone(b)) continue;
     for (let i = 1; i < b.length; i++) if (b[i] !== b[i - 1]) h += 2;
     h += 1; // 남아 있는 새 묶음
   }

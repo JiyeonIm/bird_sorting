@@ -40,12 +40,14 @@ export function isUniform(branch) {
   return branch.length > 0 && branch.every((b) => b === branch[0]);
 }
 
-const isFullSet = (branch) => branch.length === CAPACITY && isUniform(branch);
+/** 같은 종류 6마리가 모여 잠든 가지인가. 자리를 계속 차지하고, 더는 건드릴 수 없다 */
+export const isDone = (branch) => branch.length === CAPACITY && isUniform(branch);
 
 // 옮길 새의 종류. 옮길 새가 없으면 null
 function sourceBird(state, from, slot) {
   if (from === BASKET) return state.basket[slot] ?? null;
-  return state.branches[from]?.at(-1) ?? null;
+  const branch = state.branches[from];
+  return !branch || isDone(branch) ? null : branch.at(-1) ?? null;
 }
 
 /** from → to 이동이 가능한가 */
@@ -62,7 +64,7 @@ export function canMove(state, from, to, slot = 0) {
 /**
  * 이동을 적용한다. 입력 state는 바뀌지 않는다. 불가능한 이동이면 null.
  * 반환: { state, moved, type, cleared, revealed }
- *   cleared:  6마리가 모여 날아간 가지 인덱스 (없으면 null)
+ *   cleared:  6마리가 모여 잠든 가지 인덱스 (없으면 null)
  *   revealed: from 가지에서 새로 열린 알의 칸 번호 (없으면 null)
  */
 export function applyMove(state, from, to, slot = 0) {
@@ -92,8 +94,7 @@ export function applyMove(state, from, to, slot = 0) {
     next.basket[slot] = type;
   } else {
     for (let i = 0; i < moved; i++) next.branches[to].push(type);
-    if (isFullSet(next.branches[to])) {
-      next.branches[to] = [];
+    if (isDone(next.branches[to])) {
       next.veil[to] = 0;
       cleared = to;
     }
@@ -101,9 +102,9 @@ export function applyMove(state, from, to, slot = 0) {
   return { state: next, moved, type, cleared, revealed };
 }
 
-/** 모든 새가 분류되어 가지와 바구니가 모두 비었는가 */
+/** 모든 새가 6마리씩 모였는가 (남은 가지와 바구니는 모두 비어 있다) */
 export function isCleared(state) {
-  return state.basket.every((b) => b === null) && state.branches.every((b) => b.length === 0);
+  return state.basket.every((b) => b === null) && state.branches.every((b) => b.length === 0 || isDone(b));
 }
 
 /** 가능한 모든 이동 [from, to, slot]. 결과가 같은 바구니 이동은 하나만 나열한다. */
@@ -133,18 +134,18 @@ export function addBranch(state) {
 const SHUFFLE_TRIES = 50;
 
 /**
- * 보이는 가지 위 새들의 자리를 무작위로 바꾼다. 알, 바구니, 가지별 마릿수는 그대로다.
+ * 보이는 가지 위 새들의 자리를 무작위로 바꾼다. 알, 바구니, 잠든 가지, 가지별 마릿수는 그대로다.
  * 바뀐 배치를 만들 수 없으면 null.
  */
 export function shuffleBirds(state, random = Math.random) {
   const spots = state.branches.flatMap((b, i) =>
-    b.map((_, k) => [i, k]).filter(([, k]) => !isHiddenAt(state, i, k)));
+    b.map((_, k) => [i, k]).filter(([, k]) => !isDone(b) && !isHiddenAt(state, i, k)));
   for (let t = 0; t < SHUFFLE_TRIES; t++) {
     const birds = shuffle(spots.map(([i, k]) => state.branches[i][k]), random);
     const next = createState(state.branches, state);
     spots.forEach(([i, k], n) => { next.branches[i][k] = birds[n]; });
     const changed = spots.some(([i, k]) => next.branches[i][k] !== state.branches[i][k]);
-    if (changed && !next.branches.some(isFullSet)) return next;
+    if (changed && !next.branches.some((b, i) => isDone(b) && !isDone(state.branches[i]))) return next;
   }
   return null;
 }

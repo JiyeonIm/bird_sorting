@@ -1,5 +1,5 @@
 import { uiArt } from '../assets.js';
-import { CAPACITY, topGroup } from '../game/rules.js';
+import { CAPACITY, isDone, topGroup } from '../game/rules.js';
 import { Bird, Egg, EggBurst } from './Bird.jsx';
 import { SPECIES } from './species.js';
 
@@ -10,9 +10,10 @@ import { SPECIES } from './species.js';
  */
 export function Branch({ index, birds, veil, selected, target, hinted, hiddenSlots, revealed, onSelect, slotRef }) {
   const lifted = selected ? topGroup(birds, veil).count : 0;
+  const done = isDone(birds);
   const isEgg = (k) => k < veil && k < birds.length - 1;
-  const cls = ['branch', index % 2 ? 'R' : 'L', target && 'target', hinted && 'hinted'].filter(Boolean).join(' ');
-  const label = birds.map((t, k) => (isEgg(k) ? '알' : SPECIES[t].name)).join(', ') || '비어 있음';
+  const cls = ['branch', index % 2 ? 'R' : 'L', target && 'target', hinted && 'hinted', done && 'done'].filter(Boolean).join(' ');
+  const label = birds.map((t, k) => (isEgg(k) ? '알' : SPECIES[t].name)).join(', ') + (done ? ' (완성)' : '') || '비어 있음';
   return (
     <button type="button" className={cls} onClick={() => onSelect(index)} aria-label={`가지 ${index + 1}: ${label}`} aria-pressed={selected}>
       <img className="bar" src={uiArt('branch', 'idle')} alt="" draggable="false" />
@@ -23,7 +24,7 @@ export function Branch({ index, birds, veil, selected, target, hinted, hiddenSlo
             <span key={k} className="slot" ref={(el) => slotRef(index, k, el)}>
               {k < birds.length && !hiddenSlots?.has(k) && (isEgg(k)
                 ? <Egg />
-                : <Bird type={birds[k]} art={up ? 'selected' : 'idle'} className={up ? 'selected' : ''} />)}
+                : <Bird type={birds[k]} art={done ? 'done' : up ? 'selected' : 'idle'} className={up ? 'selected' : ''} />)}
               {revealed === k && <EggBurst />}
             </span>
           );

@@ -3,7 +3,7 @@ import { Bird } from './Bird.jsx';
 
 export const MOVE_MS = 480;
 export const AWAY_MS = 1500;
-const SING_MS = 600; // 6마리가 모이면 날아가기 전에 노래하는 시간
+const SING_MS = 600; // 레벨을 깨면 날아가기 전에 노래하는 시간
 
 // 화면 위를 날아가는 새들. 실제 게임 상태와 무관한 연출 전용 레이어.
 // flyer = { id, type, kind: 'move' | 'away', from: rect, to: rect, delay, dir }

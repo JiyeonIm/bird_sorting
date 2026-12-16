@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BADGE_NAMES, badgeOf, collect } from '../game/codex.js';
 import { apply, canUndo, move, newGame, restart, undo } from '../game/game.js';
-import { EGG_STAGE, MAX_STAGE, generateStage, stageConfig } from '../game/generator.js';
-import { BASKET, CAPACITY, addBranch, canMove } from '../game/rules.js';
+import { MAX_STAGE, generateStage, stageConfig } from '../game/generator.js';
+import { BASKET, CAPACITY, addBranch, canMove, isDone } from '../game/rules.js';
 import { hint as findHint, isDeadEnd, shuffleSolvable } from '../game/solver.js';
 import { loadBoard, recordClear, saveBoard } from '../game/storage.js';
 import { Basket } from './Basket.jsx';
@@ -58,7 +58,7 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
 
   useEffect(() => {
     preloadArt(stageConfig(stage).types);
-    if (stage === EGG_STAGE) flash('알이 나타났어요. 옆 새가 떠나면 깨어나요.', 4500);
+    if (stage === 1) flash('알은 옆 새가 떠나면 깨어나요. 6마리가 모인 가지는 그대로 남아요.', 4500);
     const pending = timers.current;
     return () => {
       pending.forEach(clearTimeout);
@@ -135,7 +135,7 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
     setBusy(true);
     setHiddenSlots({ [keyOf(from)]: new Set(order.map(srcSlot)) });
 
-    // 2) 도착하면 상태를 반영한다. 6마리가 모였으면 노래하고 날아가는데, 그동안에도 다른 새를 움직일 수 있다
+    // 2) 도착하면 상태를 반영한다. 마지막 6마리가 모였으면 잠든 새들이 모두 깨어나 날아간다
     later(() => {
       land();
       setGame(nextGame);
@@ -145,16 +145,16 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
         setRevealed({ branch: from, slot: result.revealed });
         later(() => setRevealed(null), 700);
       }
-      let awayMs = 0;
-      if (result.cleared !== null) {
-        const gone = addFlyers(Array.from({ length: CAPACITY }, (_, k) => {
-          const rect = slotRect(result.cleared, k);
-          return { type: result.type, kind: 'away', from: rect, to: rect, delay: k * 60, dir: k % 2 ? 1 : -1 };
-        }));
-        awayMs = AWAY_MS + CAPACITY * 60;
-        later(gone, awayMs);
+      if (nextGame.cleared) {
+        const done = nextGame.state.branches.flatMap((b, i) => (isDone(b) ? [i] : []));
+        const gone = addFlyers(done.flatMap((i, n) => Array.from({ length: CAPACITY }, (_, k) => {
+          const rect = slotRect(i, k);
+          return { type: nextGame.state.branches[i][k], kind: 'away', from: rect, to: rect, delay: n * 90 + k * 40, dir: k % 2 ? 1 : -1 };
+        })));
+        setHiddenSlots(Object.fromEntries(done.map((i) => [i, new Set(Array(CAPACITY).keys())])));
+        const awayMs = AWAY_MS + done.length * 90 + CAPACITY * 40;
+        later(() => { gone(); setShowClear(true); }, awayMs);
       }
-      if (nextGame.cleared) later(() => setShowClear(true), awayMs);
     }, MOVE_MS + (result.moved - 1) * STEP_MS);
   };
 
@@ -169,7 +169,7 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
       return;
     }
     // 옮길 수 없는 곳을 누르면 선택을 풀고, 다른 가지면 그 가지의 새를 대신 고른다
-    const pick = selected?.from !== i && state.branches[i].length > 0;
+    const pick = selected?.from !== i && state.branches[i].length > 0 && !isDone(state.branches[i]);
     deselect();
     if (pick) setSelected({ from: i, slot: 0 });
   };

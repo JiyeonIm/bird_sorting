@@ -4,7 +4,7 @@ import { MAX_STAGE } from './generator.js';
 import { BASKETS, CAPACITY } from './rules.js';
 
 const KEY = 'birdSorting:v1';
-const BOARD_KEY = 'birdSorting:board';
+const BOARD_KEY = 'birdSorting:board:v2'; // 레벨 구성이 바뀌면 올린다 (예전 판을 이어서 하지 않게)
 
 // highestStage: 열린 가장 높은 레벨, codex: { 새 id: 모은 횟수 }, undoLimit: 되돌리기 횟수 제한을 켰는가
 export const DEFAULT_SAVE = { highestStage: 1, codex: {}, undoLimit: false };

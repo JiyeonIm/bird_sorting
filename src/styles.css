@@ -81,6 +81,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 /* ---------- 새 ---------- */
 .bird { width: 100%; height: 100%; display: block; object-fit: contain; transform-origin: 50% 100%; pointer-events: none; }
 .slot .bird:not(.egg) { animation: idle 3.2s ease-in-out infinite; }
+.branch.done .bird:not(.egg) { animation-duration: 6s; }
 .slot:nth-child(even) .bird { animation-delay: -1.3s; }
 .slot:nth-child(3n) .bird { animation-delay: -2.2s; }
 @keyframes idle { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.96); } }

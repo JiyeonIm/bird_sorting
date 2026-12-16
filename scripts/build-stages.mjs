@@ -8,8 +8,8 @@ for (let n = 1; n <= MAX_STAGE; n++) {
   const t = Date.now();
   const { branches, veil } = buildStage(n);
   preset[n] = { branches, veil };
-  const { types } = stageConfig(n);
-  console.log(`레벨 ${n}: 새 ${types}종, 빈 가지 ${branches.length - types}개, ${Date.now() - t}ms`);
+  const { types, sets } = stageConfig(n);
+  console.log(`레벨 ${n}: 새 ${types}종 ${sets}묶음, 알 ${veil.reduce((a, b) => a + b)}개, ${Date.now() - t}ms`);
 }
 const lines = Object.entries(preset).map(([n, s]) => `  ${n}: ${JSON.stringify(s)},`).join('\n');
 writeFileSync(
