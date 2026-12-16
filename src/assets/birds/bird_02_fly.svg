@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="3 2 58 59">
+<defs><g id="eyes"><circle cx="24" cy="30" r="3.4" fill="#3b2a22"/><circle cx="40" cy="30" r="3.4" fill="#3b2a22"/>
+    <circle cx="25.2" cy="28.8" r="1.1" fill="#fff"/><circle cx="41.2" cy="28.8" r="1.1" fill="#fff"/></g><g id="feet" stroke="#e8955f" stroke-width="2.6" stroke-linecap="round" fill="none"></g></defs>
+<path d="M16 34Q2 14 5 10q12 2 20 18zM48 34Q62 14 59 10q-12 2-20 18z" fill="#fff" stroke="#b9a58f" stroke-width="1.6" stroke-linejoin="round"/>
+      <use href="#feet"/>
+      <path d="M12 18l6 8M52 18l-6 8" stroke="#8a78c8" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="32" cy="35" rx="21" ry="21" fill="#a893e0"/>
+      <ellipse cx="32" cy="44" rx="13" ry="11" fill="#e6dcf8"/>
+      <path d="M26 41l2 2 2-2M34 41l2 2 2-2M30 47l2 2 2-2" stroke="#a893e0" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <circle cx="23" cy="29" r="9" fill="#fff"/><circle cx="41" cy="29" r="9" fill="#fff"/>
+      <circle cx="24" cy="30" r="5" fill="#3b2a22"/><circle cx="40" cy="30" r="5" fill="#3b2a22"/>
+      <circle cx="25.8" cy="28" r="1.7" fill="#fff"/><circle cx="41.8" cy="28" r="1.7" fill="#fff"/>
+      <path d="M29 35l3 4 3-4z" fill="#f2b84a"/>
+    
+</svg>

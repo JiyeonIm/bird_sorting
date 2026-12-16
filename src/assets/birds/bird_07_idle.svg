@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="3 2 58 59">
+<defs><g id="eyes"><circle cx="24" cy="30" r="3.4" fill="#3b2a22"/><circle cx="40" cy="30" r="3.4" fill="#3b2a22"/>
+    <circle cx="25.2" cy="28.8" r="1.1" fill="#fff"/><circle cx="41.2" cy="28.8" r="1.1" fill="#fff"/></g><g id="feet" stroke="#e8955f" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M26 54v6M38 54v6"/></g></defs>
+
+      <use href="#feet"/>
+      <ellipse cx="32" cy="36" rx="21" ry="21" fill="#5f719a"/>
+      <path d="M11 38c-6 2-6 10-2 12 4-2 7-6 8-9z" fill="#4a5a82"/>
+      <path d="M53 38c6 2 6 10 2 12-4-2-7-6-8-9z" fill="#4a5a82"/>
+      <ellipse cx="32" cy="43" rx="13" ry="12" fill="#fff"/>
+      <path d="M15 28c0-8 8-10 17-4 9-6 17-4 17 4 0 8-6 11-17 11S15 36 15 28z" fill="#fff"/>
+      <use href="#eyes"/>
+      <circle cx="18" cy="36" r="3.5" fill="#ff9f9f" opacity=".7"/><circle cx="46" cy="36" r="3.5" fill="#ff9f9f" opacity=".7"/>
+      <path d="M27 34l5 5 5-5z" fill="#ff9f43"/>
+    
+</svg>

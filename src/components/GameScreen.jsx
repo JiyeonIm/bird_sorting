@@ -1,0 +1,289 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BADGE_NAMES, badgeOf, collect } from '../game/codex.js';
+import { apply, canUndo, move, newGame, restart, undo } from '../game/game.js';
+import { EGG_STAGE, MAX_STAGE, generateStage, stageConfig } from '../game/generator.js';
+import { BASKET, CAPACITY, addBranch, canMove } from '../game/rules.js';
+import { hint as findHint, shuffleSolvable, usefulMoves } from '../game/solver.js';
+import { recordClear } from '../game/storage.js';
+import { Basket } from './Basket.jsx';
+import { Bird, preloadArt } from './Bird.jsx';
+import { Branch } from './Branch.jsx';
+import { AWAY_MS, Flyers, MOVE_MS } from './Flyers.jsx';
+import { Icon } from './Icon.jsx';
+import { SPECIES } from './species.js';
+
+const HINTS = 3;
+const UNDO_LIMIT = 5; // 설정에서 제한을 켰을 때
+const STEP_MS = 70; // 여러 마리가 차례로 출발하는 간격
+const LIFT_PX = 14; // 선택된 새가 떠 있는 높이 (CSS lift와 맞춤)
+const HINT_NODES = 8000;
+
+const rectOf = (el) => {
+  const { left: x, top: y, width, height } = el.getBoundingClientRect();
+  return { x, y, width, height };
+};
+const keyOf = (place) => (place === BASKET ? 'basket' : place);
+
+// 선택 상태: null | { from: 가지 인덱스 | BASKET, slot: 바구니 번호 }
+export function GameScreen({ stage, progress, updateProgress, onNext, onHome, onLevels, onCodex, onSettings }) {
+  const [game, setGame] = useState(() => newGame(generateStage(stage)));
+  const [selected, setSelected] = useState(null);
+  const [busy, setBusy] = useState(false); // 새가 날아가는 중
+  const [flyers, setFlyers] = useState([]);
+  const [hiddenSlots, setHiddenSlots] = useState({}); // { 가지 인덱스 | 'basket': Set(칸) }
+  const [revealed, setRevealed] = useState(null); // { branch, slot }
+  const [hintMove, setHintMove] = useState(null);
+  const [hintsLeft, setHintsLeft] = useState(HINTS);
+  const [undosUsed, setUndosUsed] = useState(0);
+  const [shakeKey, setShakeKey] = useState(null); // 가지 인덱스 | 'basket'
+  const [toast, setToast] = useState('');
+  const [showClear, setShowClear] = useState(false);
+  const [collected, setCollected] = useState([]); // 이번 판에 모은 새 [{ type, isNew, badge }]
+
+  const slotEls = useRef({});
+  const flyerId = useRef(0);
+  const timers = useRef(new Set());
+  const toastTimer = useRef(0);
+
+  const later = (fn, ms) => {
+    const id = setTimeout(() => { timers.current.delete(id); fn(); }, ms);
+    timers.current.add(id);
+  };
+  const flash = (message, ms = 2200) => {
+    clearTimeout(toastTimer.current);
+    setToast(message);
+    toastTimer.current = setTimeout(() => setToast(''), ms);
+  };
+
+  useEffect(() => {
+    preloadArt(stageConfig(stage).types);
+    if (stage === EGG_STAGE) flash('알이 나타났어요. 옆 새가 떠나면 깨어나요.', 4500);
+    const pending = timers.current;
+    return () => {
+      pending.forEach(clearTimeout);
+      clearTimeout(toastTimer.current);
+    };
+  }, [stage]);
+
+  const slotRef = useCallback((place, slot, el) => {
+    slotEls.current[`${place}-${slot}`] = el;
+  }, []);
+  const slotRect = (place, slot) => rectOf(slotEls.current[`${keyOf(place)}-${slot}`]);
+
+  const shake = (key) => {
+    setShakeKey(key);
+    later(() => setShakeKey(null), 400);
+  };
+  const deselect = () => {
+    setSelected(null);
+    setHintMove(null);
+  };
+  // 날아가는 새를 띄우고, 치우는 함수를 돌려준다
+  const addFlyers = (list) => {
+    const added = list.map((f) => ({ ...f, id: ++flyerId.current }));
+    setFlyers((cur) => [...cur, ...added]);
+    return () => setFlyers((cur) => cur.filter((f) => !added.includes(f)));
+  };
+
+  // 도감 기록. 되돌리기로 같은 종류를 다시 완성해도 한 판에 한 번만 센다
+  const collectBird = (type) => {
+    if (collected.some((c) => c.type === type)) return;
+    const { id } = SPECIES[type];
+    const count = (progress.codex[id] ?? 0) + 1;
+    const badge = badgeOf(count) !== badgeOf(count - 1) ? badgeOf(count) : null;
+    setCollected([...collected, { type, isNew: count === 1, badge }]);
+    updateProgress((p) => collect(p, id));
+  };
+
+  const doMove = (from, to, slot = 0) => {
+    const { branches } = game.state;
+    const { game: nextGame, result } = move(game, from, to, slot);
+    if (!result) return;
+
+    // 1) 출발/도착 위치를 현재 화면에서 읽어 새를 날린다
+    const srcSlot = (k) => (from === BASKET ? slot : branches[from].length - 1 - k);
+    const dstSlot = (k) => (to === BASKET ? slot : branches[to].length + k);
+    const order = Array.from({ length: result.moved }, (_, k) => k);
+    const land = addFlyers(order.map((k) => {
+      const src = slotRect(from, srcSlot(k));
+      return { type: result.type, kind: 'move', from: { ...src, y: src.y - LIFT_PX }, to: slotRect(to, dstSlot(k)), delay: k * STEP_MS };
+    }));
+    deselect();
+    setBusy(true);
+    setHiddenSlots({ [keyOf(from)]: new Set(order.map(srcSlot)) });
+
+    // 2) 도착하면 상태를 반영한다. 6마리가 모였으면 노래하고 날아가는데, 그동안에도 다른 새를 움직일 수 있다
+    later(() => {
+      land();
+      setGame(nextGame);
+      setHiddenSlots({});
+      setBusy(false);
+      if (result.revealed !== null) {
+        setRevealed({ branch: from, slot: result.revealed });
+        later(() => setRevealed(null), 700);
+      }
+      let awayMs = 0;
+      if (result.cleared !== null) {
+        collectBird(result.type);
+        const gone = addFlyers(Array.from({ length: CAPACITY }, (_, k) => {
+          const rect = slotRect(result.cleared, k);
+          return { type: result.type, kind: 'away', from: rect, to: rect, delay: k * 60, dir: k % 2 ? 1 : -1 };
+        }));
+        awayMs = AWAY_MS + CAPACITY * 60;
+        later(gone, awayMs);
+      }
+      if (nextGame.cleared) {
+        updateProgress((p) => recordClear(p, stage));
+        later(() => setShowClear(true), awayMs);
+      }
+    }, MOVE_MS + (result.moved - 1) * STEP_MS);
+  };
+
+  const { state } = game;
+  const locked = busy || game.cleared;
+  const fromBranch = selected !== null && selected.from !== BASKET;
+
+  const onSelectBranch = (i) => {
+    if (locked) return;
+    setHintMove(null);
+    if (selected === null) {
+      if (state.branches[i].length > 0) setSelected({ from: i, slot: 0 });
+    } else if (selected.from === i) {
+      setSelected(null);
+    } else if (canMove(state, selected.from, i, selected.slot)) {
+      doMove(selected.from, i, selected.slot);
+    } else {
+      shake(i); // 옮길 수 없는 곳: 흔들림으로 알리고 선택은 유지
+    }
+  };
+
+  const onTapBasket = (k) => {
+    if (locked) return;
+    setHintMove(null);
+    if (fromBranch) {
+      // 새가 든 바구니를 눌렀으면 빈 쪽에 넣는다
+      const empty = state.basket[k] === null ? k : state.basket.indexOf(null);
+      if (empty >= 0) doMove(selected.from, BASKET, empty);
+      else shake('basket');
+    } else {
+      const same = selected?.slot === k;
+      setSelected(same || state.basket[k] === null ? null : { from: BASKET, slot: k });
+    }
+  };
+
+  const undosLeft = Math.max(UNDO_LIMIT - undosUsed, 0);
+  const onUndo = () => {
+    setGame(undo(game));
+    setUndosUsed(undosUsed + 1);
+    deselect();
+  };
+  const onShuffle = () => {
+    const next = shuffleSolvable(state);
+    if (!next) return flash('지금은 섞을 수 있는 새가 없어요');
+    setGame(apply(game, next));
+    deselect();
+  };
+  const onAddBranch = () => {
+    setGame(apply(game, addBranch(state)));
+    deselect();
+  };
+  const onRestart = () => {
+    setGame(restart(game));
+    deselect();
+  };
+  const onHint = () => {
+    if (hintsLeft <= 0) return flash('이번 레벨의 힌트를 다 썼어요');
+    const found = findHint(state, { maxNodes: HINT_NODES });
+    if (!found) return flash('여기서는 길이 안 보여요. 가지를 추가하거나 섞어 보세요');
+    setHintsLeft(hintsLeft - 1);
+    setSelected(null);
+    setHintMove(found);
+  };
+
+  const stuck = !locked && usefulMoves(state).length === 0;
+  const hinted = (place, slot = 0) => hintMove !== null
+    && (hintMove[0] === place || hintMove[1] === place) && (place !== BASKET || hintMove[2] === slot);
+  const canDrop = (to, slot) => selected !== null && !locked && canMove(state, selected.from, to, slot);
+
+  return (
+    <div className="screen" style={{ '--rows': Math.ceil(state.branches.length / 2) }}>
+      <header className="hud">
+        <button className="round" onClick={onHome} aria-label="처음 화면"><Icon name="home" /></button>
+        <h1 className="pill">레벨 {stage}</h1>
+        <span className="spacer" />
+        <button className="round" onClick={onRestart} disabled={locked || !canUndo(game)} aria-label="다시 시작"><Icon name="restart" /></button>
+        <button className="round" onClick={onCodex} aria-label="새 도감"><Icon name="book" /></button>
+        <button className="round" onClick={onSettings} aria-label="설정"><Icon name="gear" /></button>
+      </header>
+
+      <main className="tree">
+        {state.branches.map((birds, i) => (
+          <Branch
+            key={i}
+            index={i}
+            birds={birds}
+            veil={state.veil[i]}
+            selected={selected?.from === i}
+            target={canDrop(i, selected?.slot)}
+            hinted={hinted(i)}
+            shake={shakeKey === i}
+            hiddenSlots={hiddenSlots[i]}
+            revealed={revealed?.branch === i ? revealed.slot : null}
+            onSelect={onSelectBranch}
+            slotRef={slotRef}
+          />
+        ))}
+      </main>
+
+      <div className="baskets">
+        {state.basket.map((type, k) => (
+          <Basket
+            key={k}
+            index={k}
+            type={type}
+            selected={selected?.from === BASKET && selected.slot === k}
+            target={fromBranch && canDrop(BASKET, k)}
+            hinted={hinted(BASKET, k)}
+            shake={shakeKey === 'basket'}
+            hidden={hiddenSlots.basket?.has(k)}
+            onTap={onTapBasket}
+            slotRef={slotRef}
+          />
+        ))}
+      </div>
+
+      <footer className="dock">
+        <button className="action" onClick={onUndo} disabled={locked || !canUndo(game) || (progress.undoLimit && undosLeft === 0)}>
+          <Icon name="undo" />되돌리기{progress.undoLimit && <span className="badge">{undosLeft}</span>}
+        </button>
+        <button className="action" onClick={onShuffle} disabled={locked}><Icon name="shuffle" />섞기</button>
+        <button className={`action primary ${stuck ? 'nudge' : ''}`} onClick={onAddBranch} disabled={locked}><Icon name="branch" />가지 추가</button>
+        <button className="action" onClick={onHint} disabled={locked}><Icon name="hint" />힌트<span className="badge">{hintsLeft}</span></button>
+      </footer>
+
+      {(toast || stuck) && <div className="toast" role="status">{toast || '움직일 새가 없어요. 가지를 추가해 볼까요?'}</div>}
+      {showClear && <ClearCard stage={stage} moves={game.moves} collected={collected} onNext={onNext} onLevels={onLevels} />}
+      <Flyers flyers={flyers} />
+    </div>
+  );
+}
+
+function ClearCard({ stage, moves, collected, onNext, onLevels }) {
+  const last = stage >= MAX_STAGE;
+  const note = ({ isNew, badge }) => (badge ? `${BADGE_NAMES[badge]}배지!` : isNew ? '새로 등록!' : '+1');
+  return (
+    <div className="overlay center" role="dialog" aria-label="레벨 클리어">
+      <div className="card">
+        <h2>레벨 {stage} 클리어!</h2>
+        <p>{last ? '마지막 레벨까지 모두 깼어요.' : `${moves}번 만에 모두 날아갔어요.`}</p>
+        <ul className="gathered">
+          {collected.map((c) => (
+            <li key={c.type} className={c.isNew ? 'new' : ''}><Bird type={c.type} art="done" /><b>{note(c)}</b></li>
+          ))}
+        </ul>
+        {!last && <button className="big" onClick={onNext}>다음 레벨</button>}
+        <button className={last ? 'big' : 'link'} onClick={onLevels}>레벨 고르기</button>
+      </div>
+    </div>
+  );
+}

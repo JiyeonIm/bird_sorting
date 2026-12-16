@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="3 2 58 59">
+<defs><g id="eyes"><path d="M20 31q4-5 8 0M36 31q4-5 8 0" stroke="#3b2a22" stroke-width="2.6" fill="none" stroke-linecap="round"/></g><g id="feet" stroke="#e8955f" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M26 54v6M38 54v6"/></g></defs>
+
+      <path d="M26 54v6M38 54v6" stroke="#ff8fb0" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+      <path d="M26 14c2-7 10-7 12 0" stroke="#ff7fab" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="32" cy="36" rx="22" ry="20" fill="#ff9ec1"/>
+      <ellipse cx="32" cy="44" rx="13" ry="10" fill="#ffd6e4"/>
+      <path d="M10 38c-7-2-9 5-5 10 5-1 9-4 10-7z" fill="#ff7fab"/>
+      <use href="#eyes"/>
+      <path d="M24 35c0-5 16-5 16 0 0 7-6 10-10 10 1-4-6-4-6-10z" fill="#ffe9f1" stroke="#ff7fab" stroke-width="1"/>
+      <path d="M26.5 42c3 2 7 2 9-1l-2 5c-3 1-6 0-7-4z" fill="#3b2a22"/>
+    <g fill="#ff7f6a"><ellipse cx="51" cy="14" rx="3.2" ry="2.5"/><path d="M53 14V4l6 2v3l-4-1.300v6.300z"/></g>
+</svg>
