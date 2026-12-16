@@ -1,14 +1,11 @@
 // 탐색 기반 Solver. 최단 해법이 아니라 "실제로 풀 수 있는 해법"을 빠르게 찾는다.
-import { BASKET, applyMove, isCleared, isUniform, listMoves } from './rules.js';
+import { BASKET, applyMove, isCleared, isUniform, listMoves, shuffleBirds } from './rules.js';
 
-// 가지 순서만 다른 상태를 같은 상태로 취급한다. (가려진 새 수와 잠금 조건도 상태의 일부)
-// Solver는 가려진 새의 정체를 알고 푼다: 풀 수 있음이 보장되고, 힌트도 실제 해법을 따른다.
+// 가지나 바구니의 순서만 다른 상태는 같은 상태로 취급한다. (알의 수도 상태의 일부)
+// Solver는 알 속 새의 정체를 알고 푼다: 풀 수 있음이 보장되고, 힌트도 실제 해법을 따른다.
 export function stateKey(state) {
-  const branches = state.branches
-    .map((b, i) => `${b.join(',')}/${state.veil?.[i] ?? 0}/${state.lockAt?.[i] ?? 0}`)
-    .sort()
-    .join('|');
-  return `${branches}#${[...state.basket].sort().join(',')}#${state.done ?? 0}`;
+  const branches = state.branches.map((b, i) => `${b.join(',')}/${state.veil[i]}`).sort().join('|');
+  return `${branches}#${[...state.basket].sort().join(',')}`;
 }
 
 // 휴리스틱: 종류가 섞인 정도 (작을수록 정리된 상태)
@@ -19,7 +16,7 @@ function heuristic(state) {
     for (let i = 1; i < b.length; i++) if (b[i] !== b[i - 1]) h += 2;
     h += 1; // 남아 있는 새 묶음
   }
-  h += state.basket.length * 3; // 바구니는 가급적 덜 쓰는 쪽을 선호
+  h += state.basket.filter((b) => b !== null).length * 3; // 바구니는 가급적 덜 쓰는 쪽을 선호
   return h;
 }
 
@@ -59,7 +56,7 @@ class MinHeap {
 }
 
 /** 의미 없는 이동(이미 한 종류로 찬 가지를 빈 가지나 바구니로 옮기기)은 제외한 이동 목록 */
-function usefulMoves(state) {
+export function usefulMoves(state) {
   return listMoves(state).filter(([from, to]) => {
     if (from === BASKET) return true;
     if (!isUniform(state.branches[from])) return true;
@@ -104,4 +101,16 @@ export function solve(state, { maxNodes = 30000 } = {}) {
 export function hint(state, options) {
   const path = solve(state, options);
   return path && path.length > 0 ? path[0] : null;
+}
+
+/** 섞기: 몇 번 섞어 보고 풀 수 있는 배치를 우선 고른다. 섞을 수 없으면 null */
+export function shuffleSolvable(state, random = Math.random, { tries = 6, maxNodes = 1500 } = {}) {
+  let last = null;
+  for (let i = 0; i < tries; i++) {
+    const next = shuffleBirds(state, random);
+    if (!next) return last;
+    last = next;
+    if (solve(next, { maxNodes })) return next;
+  }
+  return last;
 }
