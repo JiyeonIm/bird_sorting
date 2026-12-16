@@ -8,10 +8,10 @@ import { SPECIES } from './species.js';
  * birds는 안쪽(가장자리) → 바깥쪽(중앙) 순서.
  * veil: 안쪽에서부터 알의 수, hiddenSlots: 날아가는 중이라 숨길 칸, revealed: 방금 알이 깨진 칸
  */
-export function Branch({ index, birds, veil, selected, target, hinted, shake, hiddenSlots, revealed, onSelect, slotRef }) {
+export function Branch({ index, birds, veil, selected, target, hinted, hiddenSlots, revealed, onSelect, slotRef }) {
   const lifted = selected ? topGroup(birds, veil).count : 0;
   const isEgg = (k) => k < veil && k < birds.length - 1;
-  const cls = ['branch', index % 2 ? 'R' : 'L', target && 'target', hinted && 'hinted', shake && 'shake'].filter(Boolean).join(' ');
+  const cls = ['branch', index % 2 ? 'R' : 'L', target && 'target', hinted && 'hinted'].filter(Boolean).join(' ');
   const label = birds.map((t, k) => (isEgg(k) ? '알' : SPECIES[t].name)).join(', ') || '비어 있음';
   return (
     <button type="button" className={cls} onClick={() => onSelect(index)} aria-label={`가지 ${index + 1}: ${label}`} aria-pressed={selected}>

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SAVE, loadProgress, recordClear, saveProgress } from './storage.js';
+import { newGame, move, undo } from './game.js';
+import { generateStage } from './generator.js';
+import { solve } from './solver.js';
+import { DEFAULT_SAVE, loadBoard, loadProgress, recordClear, saveBoard, saveProgress } from './storage.js';
 import { badgeOf, collect, nextGoal } from './codex.js';
 
 const memory = (raw) => {
@@ -47,4 +50,30 @@ describe('도감', () => {
     expect(nextGoal(5)).toBe(20);
     expect(nextGoal(50)).toBeNull();
   });
+});
+
+describe('하던 판 저장', () => {
+  const start = newGame(generateStage(11));
+  const board = { stage: 11, game: move(start, ...solve(start.state)[0]).game, collected: [{ type: 1, isNew: true, badge: null }], hintsLeft: 2, undosUsed: 1 };
+  it('그대로 이어서 할 수 있고 되돌리기도 된다', () => {
+    const st = memory();
+    saveBoard(board, st);
+    const back = loadBoard(st);
+    expect(back).toEqual(board);
+    expect(undo(back.game).state).toEqual(start.state);
+  });
+  it('null을 저장하면 지워진다', () => {
+    const st = memory();
+    saveBoard(board, st);
+    saveBoard(null, st);
+    expect(loadBoard(st)).toBeNull();
+  });
+  it.each([
+    '{bad', 'null', '[]', '{"stage":11}',
+    JSON.stringify({ ...board, stage: 99 }),
+    JSON.stringify({ ...board, collected: null }),
+    JSON.stringify({ ...board, game: { ...board.game, state: { ...board.game.state, branches: [[99]], veil: [0] } } }),
+    JSON.stringify({ ...board, game: { ...board.game, state: { ...board.game.state, veil: [] } } }),
+    JSON.stringify({ ...board, game: { ...board.game, history: [{}] } }),
+  ])('손상된 판은 버린다 (%#)', (raw) => expect(loadBoard(memory(raw))).toBeNull());
 });

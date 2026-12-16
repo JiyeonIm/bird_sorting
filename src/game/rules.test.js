@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BASKET, addBranch, applyMove, canMove, createState, isCleared, isHiddenAt, isUniform, listMoves, shuffleBirds, topGroup,
 } from './rules.js';
-import { hint, solve, stateKey } from './solver.js';
+import { hint, isDeadEnd, solve, stateKey, usefulMoves } from './solver.js';
 import { apply, canUndo, move, newGame, restart, undo } from './game.js';
 import { mulberry32 } from './generator.js';
 
@@ -174,9 +174,18 @@ describe('되돌리기와 다시 시작', () => {
     expect(g2.moves).toBe(2);
     expect(undo(g2).state).toEqual(g1.state);
     expect(undo(undo(g2)).state).toEqual(g0.state);
-    expect(restart(g2)).toEqual(g0);
     expect(canUndo(g0)).toBe(false);
     expect(undo(g0)).toBe(g0);
+  });
+  it('다시 시작도 되돌릴 수 있다 (실수로 눌러도 판을 잃지 않는다)', () => {
+    const g0 = newGame(S([0, 1], [1], []));
+    const g1 = move(g0, 0, 1).game;
+    const r = restart(g1);
+    expect(r.state).toEqual(g0.state);
+    expect(r.moves).toBe(0);
+    expect(undo(r).state).toEqual(g1.state);
+    expect(undo(r).moves).toBe(1);
+    expect(restart(move(r, 0, 1).game).state).toEqual(g0.state);
   });
   it('불가능한 이동은 기록을 늘리지 않는다', () => {
     const g0 = newGame(S([0], [1]));
@@ -201,5 +210,19 @@ describe('Solver', () => {
     const s = createState([[0, 0, 0, 0, 0], [1, 1, 1, 1, 1, 0]], { basket: [null, 1] });
     for (const m of listMoves(s)) expect(canMove(s, ...m)).toBe(true);
     expect(canMove(s, ...hint(s))).toBe(true);
+  });
+  it('같은 새를 왔다 갔다 옮길 수만 있는 판도 막힌 판으로 안다', () => {
+    const shuttle = createState([[0, 1, 0, 1, 5], [1, 0, 1, 0, 5], [2, 3, 2, 3, 2, 4]], { basket: [6, 7] });
+    expect(listMoves(shuttle).length).toBeGreaterThan(0);
+    expect(isDeadEnd(shuttle)).toBe(true);
+    expect(isDeadEnd(S([0, 1, 0, 1, 0, 1], [1, 0, 1, 0, 1, 0], []))).toBe(false);
+    expect(isDeadEnd(S([], []))).toBe(false);
+  });
+  it('탐색 한도에 걸려 모르는 판은 막혔다고 하지 않는다', () => {
+    expect(isDeadEnd(S([0, 1, 0, 1, 0, 1], [1, 0, 1, 0, 1, 0], []), { maxNodes: 1 })).toBe(false);
+  });
+  it('마지막 한 마리를 바구니로 치워 빈 가지를 만드는 해법도 찾는다', () => {
+    const s = S([2], [0, 1, 1, 1, 1, 1], [1, 0, 0, 0, 0, 0], [2, 2, 2, 2, 2, 3]);
+    expect(usefulMoves(s)).toContainEqual([0, BASKET, 0]);
   });
 });

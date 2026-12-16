@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_STAGE, generateStage, stageConfig } from './generator.js';
 import { CAPACITY, applyMove, isCleared, isHiddenAt, isUniform } from './rules.js';
-import { solve } from './solver.js';
+import { hint, solve } from './solver.js';
 
 const hiddenCount = (s) => s.branches.reduce((n, b, i) => n + b.filter((_, k) => isHiddenAt(s, i, k)).length, 0);
 
@@ -45,4 +45,15 @@ describe('레벨', () => {
     expect(path).not.toBeNull();
     expect(isCleared(path.reduce((cur, m) => applyMove(cur, ...m).state, s))).toBe(true);
   });
+  it('어려운 레벨을 푸는 내내 힌트가 나온다 (게임의 탐색 한도 안에서)', () => {
+    for (const n of [31, 40, 45, 50]) {
+      let s = generateStage(n);
+      for (let i = 0; !isCleared(s); i++) {
+        const h = hint(s);
+        expect(h, `레벨 ${n}, ${i}번째`).not.toBeNull();
+        expect(i).toBeLessThan(400);
+        s = applyMove(s, ...h).state;
+      }
+    }
+  }, 60000);
 });
