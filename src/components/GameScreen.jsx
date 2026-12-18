@@ -256,8 +256,10 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
     // 화면 밖에 놓였으면 보이는 곳까지 내린다
     later(() => treeEl.current.scrollTo({ top: treeEl.current.scrollHeight, behavior: 'smooth' }), 50);
   };
+  const canRestart = canUndo(game) || hintsLeft < HINTS; // 새를 옮기기 전에 힌트만 썼어도 다시 시작할 수 있다
   const onRestart = () => {
-    reset(restart(game));
+    reset(canUndo(game) ? restart(game) : game);
+    setHintsLeft(HINTS);
   };
   const onHint = () => {
     if (hintsLeft <= 0) return flash('이번 레벨의 힌트를 다 썼어요');
@@ -286,7 +288,7 @@ export function GameScreen({ stage, saved, progress, updateProgress, onNext, onH
         <button className="round" onClick={onHome} aria-label="처음 화면"><Icon name="home" /></button>
         <h1 className="pill">레벨 {stage}</h1>
         <span className="spacer" />
-        <button className="round" onClick={onRestart} disabled={locked || !canUndo(game)} aria-label="다시 시작"><Icon name="restart" /></button>
+        <button className="round" onClick={onRestart} disabled={locked || !canRestart} aria-label="다시 시작"><Icon name="restart" /></button>
         <button className="round" onClick={onCodex} aria-label="새 도감"><Icon name="book" /></button>
         <button className="round" onClick={onSettings} aria-label="설정"><Icon name="gear" /></button>
       </header>
